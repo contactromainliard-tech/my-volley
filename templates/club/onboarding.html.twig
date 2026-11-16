@@ -1,0 +1,30 @@
+{% extends 'layout.html.twig' %}
+
+{% block title %}Mon club - MyVolley{% endblock %}
+
+{% block content %}
+<h2 class="page-title">Bienvenue {{ app.user.displayName }} 👋</h2>
+<p class="page-subtitle">Crée ton club, ou rejoins celui d'un autre entraîneur avec son code d'invitation.</p>
+
+<form method="post" action="{{ path('app_club_create') }}" class="card">
+    <p class="card-title">🏟️ Créer un club</p>
+    <div class="form-row">
+        <label class="form-label" for="club_name">Nom du club</label>
+        <input type="text" id="club_name" name="name" required maxlength="255" placeholder="Ex : Treize-Septiers Volley" class="form-input">
+    </div>
+    <input type="hidden" name="_token" value="{{ csrf_token('club') }}">
+    <button type="submit" class="btn btn-primary btn-block">Créer le club</button>
+    <p class="muted" style="margin-top: 10px;">Tu en seras l'administrateur.</p>
+</form>
+
+<form method="post" action="{{ path('app_club_join') }}" class="card">
+    <p class="card-title">🤝 Rejoindre un club</p>
+    <div class="form-row">
+        <label class="form-label" for="invite_code">Code d'invitation</label>
+        <input type="text" id="invite_code" name="invite_code" required maxlength="20" placeholder="Ex : K7M2QX9A" autocomplete="off" class="form-input" style="text-transform: uppercase; letter-spacing: 0.15em; font-weight: 700;">
+    </div>
+    <input type="hidden" name="_token" value="{{ csrf_token('club') }}">
+    <button type="submit" class="btn btn-block">Rejoindre</button>
+    <p class="muted" style="margin-top: 10px;">Demande le code à un administrateur du club.</p>
+</form>
+{% endblock %}

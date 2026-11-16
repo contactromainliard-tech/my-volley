@@ -30,10 +30,56 @@ class Player
     #[ORM\OneToMany(targetEntity: Point::class, mappedBy: 'player', orphanRemoval: true)]
     private Collection $points;
 
+    // Joueur permanent d'un club ; null pour les joueurs saisis à la main dans un match rapide
+    #[ORM\ManyToOne(inversedBy: 'players')]
+    private ?Club $club = null;
+
+    #[ORM\Column(nullable: true)]
+    private ?int $number = null;
+
+    /**
+     * @var Collection<int, ClubTeam>
+     */
+    #[ORM\ManyToMany(targetEntity: ClubTeam::class, mappedBy: 'players')]
+    private Collection $clubTeams;
+
     public function __construct()
     {
         $this->gamePlayers = new ArrayCollection();
         $this->points = new ArrayCollection();
+        $this->clubTeams = new ArrayCollection();
+    }
+
+    public function getClub(): ?Club
+    {
+        return $this->club;
+    }
+
+    public function setClub(?Club $club): static
+    {
+        $this->club = $club;
+
+        return $this;
+    }
+
+    public function getNumber(): ?int
+    {
+        return $this->number;
+    }
+
+    public function setNumber(?int $number): static
+    {
+        $this->number = $number;
+
+        return $this;
+    }
+
+    /**
+     * @return Collection<int, ClubTeam>
+     */
+    public function getClubTeams(): Collection
+    {
+        return $this->clubTeams;
     }
 
     public function getId(): ?int

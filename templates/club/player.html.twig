@@ -1,0 +1,38 @@
+{% extends 'layout.html.twig' %}
+
+{% block title %}{{ player.name }} - {{ player.club.name }}{% endblock %}
+
+{% block content %}
+{% set token = csrf_token('club') %}
+
+<a href="{{ path('app_club') }}#joueurs" class="muted" style="text-decoration: none;">‹ {{ player.club.name }}</a>
+<h2 class="page-title" style="margin-top: 8px;">{{ player.name }}</h2>
+<p class="page-subtitle">
+    {{ player.clubTeams|map(t => t.name)|join(', ') ?: 'Dans aucune équipe' }}
+    · {{ player.gamePlayers|length }} match{{ player.gamePlayers|length > 1 ? 's' }} joué{{ player.gamePlayers|length > 1 ? 's' }}
+</p>
+
+<form method="post" action="{{ path('app_club_player', {id: player.id}) }}" class="card">
+    <div style="display: grid; grid-template-columns: 1fr 96px; gap: 12px;">
+        <div class="form-row">
+            <label class="form-label" for="name">Nom et prénom</label>
+            <input type="text" id="name" name="name" value="{{ player.name }}" required maxlength="255" class="form-input">
+        </div>
+        <div class="form-row">
+            <label class="form-label" for="number">N°</label>
+            <input type="number" id="number" name="number" value="{{ player.number }}" min="0" max="999" class="form-input">
+        </div>
+    </div>
+    <input type="hidden" name="_token" value="{{ token }}">
+    <button type="submit" class="btn btn-primary btn-block">Enregistrer</button>
+</form>
+
+{% if player.gamePlayers is empty %}
+    <form method="post" action="{{ path('app_club_player_delete', {id: player.id}) }}" onsubmit="return confirm('Supprimer {{ player.name|e('js') }} du club ?');">
+        <input type="hidden" name="_token" value="{{ token }}">
+        <button type="submit" class="btn btn-small btn-danger">Supprimer le joueur</button>
+    </form>
+{% else %}
+    <p class="muted">Ce joueur a déjà participé à des matchs : il est conservé pour garder ses statistiques.</p>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,67 @@
+{% extends 'layout.html.twig' %}
+
+{% block title %}{{ team.name }} - {{ club.name }}{% endblock %}
+
+{% block content %}
+{% set token = csrf_token('club') %}
+
+<a href="{{ path('app_club') }}" class="muted" style="text-decoration: none;">‹ {{ club.name }}</a>
+<h2 class="page-title" style="margin-top: 8px;">{{ team.name }}</h2>
+<p class="page-subtitle">{{ team.players|length }} joueur{{ team.players|length > 1 ? 's' }} dans l'effectif</p>
+
+{# ── Effectif ── #}
+<div class="card">
+    <p class="card-title">👥 Effectif</p>
+    {% for player in team.players %}
+        <div class="list-row">
+            <a href="{{ path('app_club_player', {id: player.id}) }}" style="text-decoration: none; color: inherit;">
+                {% if player.number is not null %}<span class="muted" style="display: inline-block; min-width: 28px;">#{{ player.number }}</span>{% endif %}
+                <span style="font-weight: 600;">{{ player.name }}</span>
+            </a>
+            <form method="post" action="{{ path('app_club_team_remove_player', {id: team.id, playerId: player.id}) }}">
+                <input type="hidden" name="_token" value="{{ token }}">
+                <button type="submit" class="btn btn-small" title="Retirer de l'équipe (le joueur reste dans le club)">Retirer</button>
+            </form>
+        </div>
+    {% else %}
+        <p class="muted">Aucun joueur dans cette équipe.</p>
+    {% endfor %}
+</div>
+
+{# ── Ajouter un joueur ── #}
+<div class="card">
+    <p class="card-title">➕ Ajouter un joueur</p>
+    {% if otherPlayers is not empty %}
+        <form method="post" action="{{ path('app_club_team_add_player', {id: team.id}) }}" class="inline-form" style="margin-bottom: 12px;">
+            <select name="player_id" class="form-input" aria-label="Joueur du club">
+                {% for player in otherPlayers %}
+                    <option value="{{ player.id }}">{{ player.name }}{{ player.number is not null ? ' (#' ~ player.number ~ ')' }}</option>
+                {% endfor %}
+            </select>
+            <input type="hidden" name="_token" value="{{ token }}">
+            <button type="submit" class="btn">Ajouter</button>
+        </form>
+        <p class="muted" style="margin-bottom: 8px;">ou un nouveau joueur :</p>
+    {% endif %}
+    <form method="post" action="{{ path('app_club_team_add_player', {id: team.id}) }}" class="inline-form">
+        <input type="text" name="name" required maxlength="255" placeholder="Nom et prénom" class="form-input">
+        <input type="number" name="number" min="0" max="999" placeholder="N°" class="form-input" style="flex: 0 0 72px;">
+        <input type="hidden" name="_token" value="{{ token }}">
+        <button type="submit" class="btn">Créer</button>
+    </form>
+</div>
+
+{# ── Réglages ── #}
+<div class="card">
+    <p class="card-title">⚙️ Réglages</p>
+    <form method="post" action="{{ path('app_club_team_rename', {id: team.id}) }}" class="inline-form" style="margin-bottom: 12px;">
+        <input type="text" name="name" value="{{ team.name }}" required maxlength="255" class="form-input" aria-label="Nom de l'équipe">
+        <input type="hidden" name="_token" value="{{ token }}">
+        <button type="submit" class="btn">Renommer</button>
+    </form>
+    <form method="post" action="{{ path('app_club_team_delete', {id: team.id}) }}" onsubmit="return confirm('Supprimer l\'équipe « {{ team.name|e('js') }} » ? Les joueurs restent dans le club.');">
+        <input type="hidden" name="_token" value="{{ token }}">
+        <button type="submit" class="btn btn-small btn-danger">Supprimer l'équipe</button>
+    </form>
+</div>
+{% endblock %}

@@ -1,0 +1,35 @@
+{% extends 'layout.html.twig' %}
+
+{% block title %}Créer un compte - MyVolley{% endblock %}
+
+{% block content %}
+<h2 class="page-title">Créer un compte</h2>
+<p class="page-subtitle">Un compte permet de gérer un club et de garder l'historique des matchs.</p>
+
+{% if errors %}
+    <div class="alert alert-error">
+        {% for error in errors %}<div>{{ error }}</div>{% endfor %}
+    </div>
+{% endif %}
+
+<form method="post" action="{{ path('app_register') }}" class="card">
+    <div class="form-row">
+        <label class="form-label" for="display_name">Ton nom</label>
+        <input type="text" id="display_name" name="display_name" value="{{ display_name }}" required maxlength="100" autocomplete="name" placeholder="Ex : Romain" class="form-input">
+    </div>
+    <div class="form-row">
+        <label class="form-label" for="email">Email</label>
+        <input type="email" id="email" name="email" value="{{ email }}" required autocomplete="email" class="form-input">
+    </div>
+    <div class="form-row">
+        <label class="form-label" for="password">Mot de passe</label>
+        <input type="password" id="password" name="password" required minlength="8" autocomplete="new-password" placeholder="8 caractères minimum" class="form-input">
+    </div>
+    <input type="hidden" name="_csrf_token" value="{{ csrf_token('register') }}">
+    <button type="submit" class="btn btn-primary btn-block" style="margin-top: 6px;">Créer mon compte</button>
+</form>
+
+<p class="muted" style="text-align: center;">
+    Déjà un compte ? <a href="{{ path('app_login') }}" style="color: #60a5fa; font-weight: 700;">Se connecter</a>
+</p>
+{% endblock %}
