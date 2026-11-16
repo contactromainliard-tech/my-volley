@@ -46,6 +46,16 @@ class Game
     #[ORM\JoinColumn(nullable: true)]
     private ?Team $serviceTeam = null;
 
+    // Règles de score, réglées à la création du match
+    #[ORM\Column(options: ['default' => 25])]
+    private int $set_points = 25;
+
+    #[ORM\Column(options: ['default' => 15])]
+    private int $decisive_set_points = 15;
+
+    #[ORM\Column(options: ['default' => 3])]
+    private int $sets_to_win = 3;
+
     public function __construct()
     {
         $this->teams = new ArrayCollection();
@@ -85,6 +95,42 @@ class Game
     public function setStatus(string $status): static
     {
         $this->status = $status;
+
+        return $this;
+    }
+
+    public function getSetPoints(): int
+    {
+        return $this->set_points;
+    }
+
+    public function setSetPoints(int $set_points): static
+    {
+        $this->set_points = $set_points;
+
+        return $this;
+    }
+
+    public function getDecisiveSetPoints(): int
+    {
+        return $this->decisive_set_points;
+    }
+
+    public function setDecisiveSetPoints(int $decisive_set_points): static
+    {
+        $this->decisive_set_points = $decisive_set_points;
+
+        return $this;
+    }
+
+    public function getSetsToWin(): int
+    {
+        return $this->sets_to_win;
+    }
+
+    public function setSetsToWin(int $sets_to_win): static
+    {
+        $this->sets_to_win = $sets_to_win;
 
         return $this;
     }

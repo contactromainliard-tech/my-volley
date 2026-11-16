@@ -22,6 +22,10 @@ class Team
     #[ORM\JoinColumn(nullable: false)]
     private ?Game $game = null;
 
+    // Nombre de joueurs sur le terrain (1 à 6)
+    #[ORM\Column(options: ['default' => 6])]
+    private int $court_size = 6;
+
     /**
      * @var Collection<int, Game>
      */
@@ -113,6 +117,18 @@ class Team
     public function setGame(?Game $game): static
     {
         $this->game = $game;
+
+        return $this;
+    }
+
+    public function getCourtSize(): int
+    {
+        return $this->court_size;
+    }
+
+    public function setCourtSize(int $court_size): static
+    {
+        $this->court_size = $court_size;
 
         return $this;
     }

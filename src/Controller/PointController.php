@@ -60,8 +60,9 @@ final class PointController extends AbstractController
                 'team'        => $team,
                 'is_on_court' => true,
             ]);
+            $courtSize = $team->getCourtSize();
             foreach ($gamePlayers as $gp) {
-                $newPosition = ($gp->getPosition() - 2 + 6) % 6 + 1;
+                $newPosition = ($gp->getPosition() - 2 + $courtSize) % $courtSize + 1;
                 $gp->setPosition($newPosition);
             }
             $entityManager->flush();
@@ -79,27 +80,19 @@ final class PointController extends AbstractController
         $setsTeam1 = $game->getManches()->filter(fn($m) => $m->getWinnerTeam() === $team1)->count();
         $setsTeam2 = $game->getManches()->filter(fn($m) => $m->getWinnerTeam() === $team2)->count();
 
-        $isDecisiveSet = ($setsTeam1 >= 2 && $setsTeam2 >= 2);
-        if ($isDecisiveSet) {
-            if ($scoreTeam1 >= 15 && $scoreTeam1 - $scoreTeam2 >= 2) {
-                $manche->setWinnerTeam($team1);
-                $manche->setStatus('finished');
-                $entityManager->persist($manche);
-            } elseif ($scoreTeam2 >= 15 && $scoreTeam2 - $scoreTeam1 >= 2) {
-                $manche->setWinnerTeam($team2);
-                $manche->setStatus('finished');
-                $entityManager->persist($manche);
-            }
-        } else {
-            if ($scoreTeam1 >= 25 && $scoreTeam1 - $scoreTeam2 >= 2) {
-                $manche->setWinnerTeam($team1);
-                $manche->setStatus('finished');
-                $entityManager->persist($manche);
-            } elseif ($scoreTeam2 >= 25 && $scoreTeam2 - $scoreTeam1 >= 2) {
-                $manche->setWinnerTeam($team2);
-                $manche->setStatus('finished');
-                $entityManager->persist($manche);
-            }
+        // Set décisif : les deux équipes sont à un set de la victoire (inexistant si un seul set suffit)
+        $setsToWin     = $game->getSetsToWin();
+        $isDecisiveSet = $setsToWin > 1 && $setsTeam1 >= $setsToWin - 1 && $setsTeam2 >= $setsToWin - 1;
+        $targetPoints  = $isDecisiveSet ? $game->getDecisiveSetPoints() : $game->getSetPoints();
+
+        if ($scoreTeam1 >= $targetPoints && $scoreTeam1 - $scoreTeam2 >= 2) {
+            $manche->setWinnerTeam($team1);
+            $manche->setStatus('finished');
+            $entityManager->persist($manche);
+        } elseif ($scoreTeam2 >= $targetPoints && $scoreTeam2 - $scoreTeam1 >= 2) {
+            $manche->setWinnerTeam($team2);
+            $manche->setStatus('finished');
+            $entityManager->persist($manche);
         }
 
         $entityManager->flush();
@@ -115,9 +108,9 @@ final class PointController extends AbstractController
                 'winnerTeam' => $team2,
             ]);
 
-            if ($setsTeam1 >= 3 || $setsTeam2 >= 3) {
+            if ($setsTeam1 >= $setsToWin || $setsTeam2 >= $setsToWin) {
                 $game->setStatus('finished');
-                $game->setWinnerTeam($setsTeam1 >= 3 ? $team1 : $team2);
+                $game->setWinnerTeam($setsTeam1 >= $setsToWin ? $team1 : $team2);
                 $entityManager->persist($game);
                 $entityManager->flush();
             } else {

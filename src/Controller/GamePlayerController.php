@@ -135,15 +135,16 @@ final class GamePlayerController extends AbstractController
             return new JsonResponse(['error' => 'Game or Team not found'], 404);
         }
 
-        // 6 joueurs distincts sur les positions 1 à 6
-        $byPlayer = [];
+        // Autant de joueurs distincts que de places sur le terrain, sur les positions 1 à N
+        $courtSize = $team->getCourtSize();
+        $byPlayer  = [];
         foreach ($positions as $p) {
             $byPlayer[(int) ($p['player_id'] ?? 0)] = (int) ($p['position'] ?? 0);
         }
         $positionValues = array_values($byPlayer);
         sort($positionValues);
-        if (count($positions) !== 6 || count($byPlayer) !== 6 || $positionValues !== [1, 2, 3, 4, 5, 6]) {
-            return new JsonResponse(['error' => 'Il faut 6 joueurs différents sur les positions 1 à 6'], 400);
+        if (count($positions) !== $courtSize || count($byPlayer) !== $courtSize || $positionValues !== range(1, $courtSize)) {
+            return new JsonResponse(['error' => "Il faut $courtSize joueurs différents sur les positions 1 à $courtSize"], 400);
         }
 
         $gamePlayers = $entityManager->getRepository(GamePlayer::class)->findBy([

@@ -791,7 +791,7 @@
         <h2 style="font-size: 17px; font-weight: 700; text-align: center; margin-bottom: 4px;" id="lineup-title">Composition</h2>
         <p style="font-size: 13px; text-align: center; margin-bottom: 16px; font-weight: 700;" id="lineup-team"></p>
         <p style="font-size: 11px; color: #64748b; text-align: center; margin-bottom: 6px;">Filet</p>
-        <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px;" id="lineup-grid"></div>
+        <div style="display: flex; flex-direction: column; gap: 8px;" id="lineup-grid"></div>
         <p id="lineup-error" class="hidden" style="font-size: 12px; color: #f87171; margin-top: 10px; text-align: center;"></p>
         <button class="modal-btn" style="margin-top: 16px; color: #a78bfa; border-color: rgba(167,139,250,0.3); background: rgba(167,139,250,0.15);" onclick="submitLineup()">Valider</button>
         <button class="modal-btn-cancel" onclick="keepLineup()">Garder la même composition</button>
@@ -804,6 +804,19 @@
     let mancheId  = {{ currentManche.id }};
     const team1Id = {{ team1.id }};
     const team2Id = {{ team2.id }};
+    const courtSizes = { 1: {{ team1.courtSize }}, 2: {{ team2.courtSize }} };
+
+    // Placement des postes selon le nombre de joueurs sur le terrain :
+    // [profondeur (0 = fond, 1 = filet), côté (0 = gauche, 1 = droite, vu par le joueur face au filet)]
+    // Le poste 1 sert, et la rotation va de N vers 1 (sens des aiguilles d'une montre)
+    const courtLayouts = {
+        1: { 1: [0.5, 0.5] },
+        2: { 1: [0, 0.5], 2: [1, 0.5] },
+        3: { 1: [0, 0.5], 2: [1, 1], 3: [1, 0] },
+        4: { 1: [0, 1], 2: [1, 1], 3: [1, 0], 4: [0, 0] },
+        5: { 1: [0, 1], 2: [1, 1], 3: [1, 0.5], 4: [1, 0], 5: [0, 0] },
+        6: { 1: [0, 1], 2: [1, 1], 3: [1, 0.5], 4: [1, 0], 5: [0, 0], 6: [0, 0.5] },
+    };
     let serviceTeam = {{ game.serviceTeam ? game.serviceTeam.id : 'null' }};
 
     let courtPlayers = {
@@ -925,7 +938,8 @@
         document.getElementById('manche-number').textContent = data.manche_number;
         if (!newSet && data.service_team !== serviceTeam) {
             const teamNum = data.service_team === team1Id ? 1 : 2;
-            positionPlayers[teamNum].forEach(p => { p.position = (p.position - 2 + 6) % 6 + 1; });
+            const n = courtSizes[teamNum];
+            positionPlayers[teamNum].forEach(p => { p.position = (p.position - 2 + n) % n + 1; });
         }
         updateService(data.service_team);
         serviceTeam = data.service_team;
@@ -1162,15 +1176,23 @@
         });
     }
 
-    const positionsTeam1 = { 5: { left: '14%', top: '25%' }, 6: { left: '14%', top: '50%' }, 1: { left: '14%', top: '75%' }, 4: { left: '38%', top: '25%' }, 3: { left: '38%', top: '50%' }, 2: { left: '38%', top: '75%' } };
-    const positionsTeam2 = { 2: { left: '55%', top: '25%' }, 3: { left: '55%', top: '50%' }, 4: { left: '55%', top: '75%' }, 1: { left: '79%', top: '25%' }, 6: { left: '79%', top: '50%' }, 5: { left: '79%', top: '75%' } };
+    // Coordonnées des postes sur le dessin du terrain : l'équipe 1 joue à gauche, l'équipe 2 à droite
+    function positionsMap(teamNum) {
+        const map = {};
+        Object.entries(courtLayouts[courtSizes[teamNum]]).forEach(([pos, [depth, side]]) => {
+            map[pos] = teamNum === 1
+                ? { left: `${14 + depth * 24}%`, top: `${25 + side * 50}%` }
+                : { left: `${79 - depth * 24}%`, top: `${75 - side * 50}%` };
+        });
+        return map;
+    }
 
     // Déplacement en pointer events : même code pour la souris et le doigt
     let selectedChip = null; // joueur sélectionné par un simple toucher / clic
 
     function openPositions() { selectedChip = null; renderPositions(); document.getElementById('modal-positions').classList.remove('hidden'); }
     function closePositions() { document.getElementById('modal-positions').classList.add('hidden'); }
-    function renderPositions() { renderTeamPositions(1, 'positions-team1', positionsTeam1, '#f87171'); renderTeamPositions(2, 'positions-team2', positionsTeam2, '#60a5fa'); }
+    function renderPositions() { renderTeamPositions(1, 'positions-team1', positionsMap(1), '#f87171'); renderTeamPositions(2, 'positions-team2', positionsMap(2), '#60a5fa'); }
 
     function renderTeamPositions(teamNum, containerId, posMap, color) {
         const container = document.getElementById(containerId); container.innerHTML = '';
@@ -1343,7 +1365,6 @@
 
     // Composition de début de set : chaque équipe redéfinit ses 6 joueurs et leurs positions
     let lineupData = null, lineupTeam = null;
-    const lineupOrder = [4, 3, 2, 5, 6, 1]; // ligne avant puis ligne arrière, vue depuis le terrain
 
     function openLineup() {
         fetch(`/game/${gameId}/lineup`).then(r => r.json()).then(data => {
@@ -1374,18 +1395,27 @@
     function renderLineup(teamNum) {
         lineupTeam = teamNum;
         const players = lineupData[teamNum === 1 ? team1Id : team2Id] ?? [];
-        // Équipe sans 6 joueurs nommés (ex. adversaire non renseigné) : rien à composer
-        if (players.length < 6) { keepLineup(); return; }
+        // Pas assez de joueurs pour remplir le terrain (ex. adversaire non renseigné) : rien à composer
+        if (players.length < courtSizes[teamNum]) { keepLineup(); return; }
         const teamLabel = document.getElementById('lineup-team');
         teamLabel.textContent = teamNum === 1 ? '{{ team1.name|e('js') }}' : '{{ team2.name|e('js') }}';
         teamLabel.style.color = teamNum === 1 ? '#f87171' : '#60a5fa';
         document.getElementById('lineup-title').textContent = `Composition du set ${document.getElementById('manche-number').textContent}`;
         document.getElementById('lineup-error').classList.add('hidden');
 
+        // Une ligne avant (filet) puis une ligne arrière, de gauche à droite vu depuis le fond du terrain
+        const layout = courtLayouts[courtSizes[teamNum]];
+        const byDepth = front => Object.keys(layout).map(Number)
+            .filter(pos => (layout[pos][0] >= 0.5) === front)
+            .sort((a, b) => layout[a][1] - layout[b][1]);
         const grid = document.getElementById('lineup-grid'); grid.innerHTML = '';
-        lineupOrder.forEach(pos => {
+        [byDepth(true), byDepth(false)].filter(row => row.length).forEach(row => {
+          const rowEl = document.createElement('div');
+          rowEl.style.cssText = 'display: flex; justify-content: center; gap: 8px;';
+          grid.appendChild(rowEl);
+          row.forEach(pos => {
             const cell = document.createElement('label');
-            cell.style.cssText = 'display: flex; flex-direction: column; gap: 4px; font-size: 11px; color: #64748b; text-align: center;';
+            cell.style.cssText = 'display: flex; flex-direction: column; gap: 4px; font-size: 11px; color: #64748b; text-align: center; width: calc((100% - 16px) / 3);';
             cell.textContent = `Poste ${pos}${pos === 1 ? ' (service)' : ''}`;
             const select = document.createElement('select');
             select.dataset.position = pos;
@@ -1393,7 +1423,8 @@
             select.add(new Option('—', ''));
             players.forEach(p => select.add(new Option(p.name, p.id, false, p.on_court && p.position === pos)));
             cell.appendChild(select);
-            grid.appendChild(cell);
+            rowEl.appendChild(cell);
+          });
         });
     }
 
@@ -1402,8 +1433,9 @@
         const positions = [...document.querySelectorAll('#lineup-grid select')]
             .map(s => ({ player_id: parseInt(s.value), position: parseInt(s.dataset.position) }));
         const ids = positions.map(p => p.player_id).filter(id => !isNaN(id));
-        if (ids.length !== 6 || new Set(ids).size !== 6) {
-            error.textContent = 'Choisis 6 joueurs différents';
+        const size = courtSizes[lineupTeam];
+        if (ids.length !== size || new Set(ids).size !== size) {
+            error.textContent = `Choisis ${size} joueur${size > 1 ? 's' : ''} différent${size > 1 ? 's' : ''}`;
             error.classList.remove('hidden');
             return;
         }
