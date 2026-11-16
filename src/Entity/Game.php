@@ -56,6 +56,10 @@ class Game
     #[ORM\Column(options: ['default' => 3])]
     private int $sets_to_win = 3;
 
+    // Club du match ; null pour un match rapide (public)
+    #[ORM\ManyToOne(inversedBy: 'games')]
+    private ?Club $club = null;
+
     public function __construct()
     {
         $this->teams = new ArrayCollection();
@@ -95,6 +99,18 @@ class Game
     public function setStatus(string $status): static
     {
         $this->status = $status;
+
+        return $this;
+    }
+
+    public function getClub(): ?Club
+    {
+        return $this->club;
+    }
+
+    public function setClub(?Club $club): static
+    {
+        $this->club = $club;
 
         return $this;
     }

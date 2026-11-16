@@ -730,7 +730,11 @@
             </label>
             <a id="pdf-link-end" href="/game/{{ game.id }}/pdf?spoil=1" target="_blank" style="display: block; padding: 14px; border-radius: 14px; background: rgba(167,139,250,0.15); border: 1px solid rgba(167,139,250,0.3); color: #a78bfa; font-size: 14px; font-weight: 600; text-decoration: none; text-align: center;">📄 Télécharger la feuille de match</a>
             <button onclick="continueMatch()" style="padding: 14px; border-radius: 14px; background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.1); color: #e2e8f0; font-size: 14px; font-weight: 600; cursor: pointer;">➕ Ajouter un set</button>
-            <a href="{{ path('app_home') }}" style="display: block; padding: 11px; border-radius: 12px; background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.06); color: #64748b; font-size: 13px; font-weight: 600; text-decoration: none; text-align: center;">🏠 Retour à l'accueil</a>
+            {% if game.club %}
+                <a href="{{ path('app_club') }}" style="display: block; padding: 11px; border-radius: 12px; background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.06); color: #64748b; font-size: 13px; font-weight: 600; text-decoration: none; text-align: center;">🏟️ Retour au club</a>
+            {% else %}
+                <a href="{{ path('app_home') }}" style="display: block; padding: 11px; border-radius: 12px; background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.06); color: #64748b; font-size: 13px; font-weight: 600; text-decoration: none; text-align: center;">🏠 Retour à l'accueil</a>
+            {% endif %}
         </div>
     </div>
 </div>
@@ -747,6 +751,9 @@
             </label>
             <a id="pdf-link-menu" href="/game/{{ game.id }}/pdf?spoil=1" target="_blank" style="display: block; padding: 14px; border-radius: 14px; background: rgba(167,139,250,0.15); border: 1px solid rgba(167,139,250,0.3); color: #a78bfa; font-size: 14px; font-weight: 600; text-decoration: none; text-align: center;">📄 Télécharger le PDF</a>
             <button class="modal-btn" onclick="openRename()">✏️ Modifier les noms des joueurs</button>
+            {% if game.club %}
+                <a href="{{ path('app_club') }}" class="modal-btn" style="display: block; text-decoration: none;">🏟️ Retour au club</a>
+            {% endif %}
             <button onclick="endMatch()" style="padding: 14px; border-radius: 14px; background: rgba(239,68,68,0.1); border: 1px solid rgba(239,68,68,0.3); color: #f87171; font-size: 14px; font-weight: 600; cursor: pointer;">🏁 Terminer le match</button>
             <button onclick="closeMenu()" style="padding: 11px; border-radius: 12px; border: none; background: rgba(255,255,255,0.03); color: #64748b; font-size: 13px; cursor: pointer;">Fermer</button>
         </div>
@@ -1457,7 +1464,8 @@
     }
 
     // Rechargement de la page entre deux sets : la composition n'a pas encore été faite
-    {% if currentManche.number > 1 and currentManche.points|filter(p => not p.isCancelled)|length == 0 %}
+    // Match du club : les titulaires viennent des joueurs cochés, la composition se fait dès le 1er set
+    {% if (currentManche.number > 1 or game.club) and currentManche.points|filter(p => not p.isCancelled)|length == 0 %}
     openLineup();
     {% endif %}
 

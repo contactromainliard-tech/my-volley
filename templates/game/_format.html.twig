@@ -1,0 +1,73 @@
+{# Format du match et règles de score : partagé entre le match rapide et le match du club #}
+<style>
+    .format-card {
+        border-radius: 20px;
+        padding: 20px;
+        margin-bottom: 16px;
+        background: rgba(255,255,255,0.04);
+        border: 1px solid rgba(255,255,255,0.1);
+    }
+    .format-label {
+        font-size: 12px; font-weight: 600; color: #94a3b8;
+        text-transform: uppercase; letter-spacing: 0.08em;
+        display: block; margin-bottom: 6px;
+    }
+    .format-grid {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 12px;
+    }
+    select.form-input { background: #0d1b35; }
+</style>
+
+<div class="format-card">
+    <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 16px;">
+        <p style="font-size: 16px; font-weight: 800;">Format du match</p>
+        <p style="font-size: 20px; font-weight: 900;"><span id="format-team1" style="color: #f87171;">6</span> <span style="color: #475569;">v</span> <span id="format-team2" style="color: #60a5fa;">6</span></p>
+    </div>
+    <div class="format-grid" style="margin-bottom: 16px;">
+        <div>
+            <label class="format-label" for="team1_court_size">Notre équipe</label>
+            <select id="team1_court_size" name="team1_court_size" class="form-input">
+                {% for n in 1..6 %}<option value="{{ n }}" {{ n == 6 ? 'selected' }}>{{ n }} joueur{{ n > 1 ? 's' }}</option>{% endfor %}
+            </select>
+        </div>
+        <div>
+            <label class="format-label" for="team2_court_size">Adversaire</label>
+            <select id="team2_court_size" name="team2_court_size" class="form-input">
+                {% for n in 1..6 %}<option value="{{ n }}" {{ n == 6 ? 'selected' }}>{{ n }} joueur{{ n > 1 ? 's' }}</option>{% endfor %}
+            </select>
+        </div>
+    </div>
+    <div class="format-grid">
+        <div>
+            <label class="format-label" for="set_points">Points par set</label>
+            <input type="number" id="set_points" name="set_points" value="25" min="1" max="99" required class="form-input">
+        </div>
+        <div>
+            <label class="format-label" for="sets_to_win">Sets gagnants</label>
+            <select id="sets_to_win" name="sets_to_win" class="form-input">
+                {% for n in 1..5 %}<option value="{{ n }}" {{ n == 3 ? 'selected' }}>{{ n }}</option>{% endfor %}
+            </select>
+        </div>
+        <div id="decisive-set-field">
+            <label class="format-label" for="decisive_set_points">Points du set décisif</label>
+            <input type="number" id="decisive_set_points" name="decisive_set_points" value="15" min="1" max="99" required class="form-input">
+        </div>
+    </div>
+    <p style="font-size: 12px; color: #64748b; margin-top: 12px;">Un set se gagne toujours avec 2 points d'écart.</p>
+</div>
+
+<script>
+    // Résumé du format (ex. « 3 v 2 ») et set décisif masqué quand un seul set suffit
+    function updateFormat() {
+        document.getElementById('format-team1').textContent = document.getElementById('team1_court_size').value;
+        document.getElementById('format-team2').textContent = document.getElementById('team2_court_size').value;
+        const decisive = document.getElementById('sets_to_win').value > 1;
+        document.getElementById('decisive-set-field').style.display = decisive ? '' : 'none';
+        document.getElementById('decisive_set_points').required = decisive;
+    }
+    ['team1_court_size', 'team2_court_size', 'sets_to_win'].forEach(id =>
+        document.getElementById(id).addEventListener('change', updateFormat));
+    updateFormat();
+</script>

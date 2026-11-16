@@ -4,11 +4,9 @@ namespace App\Controller;
 
 use App\Entity\Game;
 use App\Entity\Team;
-use App\Entity\Player;
-use App\Entity\GamePlayer;
 use App\Entity\Manche;
+use App\Service\GameFactory;
 use Doctrine\ORM\EntityManagerInterface;
-use PHPUnit\Util\Json;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\JsonResponse;
@@ -26,79 +24,18 @@ final class GameController extends AbstractController
         ]);
     }
     #[Route('/game/create', name: 'app_game_create', methods: ['POST'])]
-    public function createGame(Request $request, EntityManagerInterface $entityManager): Response
+    public function createGame(Request $request, GameFactory $gameFactory): Response
     {
-        // Création du match
-        $game = new Game();
-        $game->setCreatedAt(new \DateTime());
-        $game->setStatus('in_progress');
+        // Match rapide : équipes et joueurs saisis à la main
+        $game = $gameFactory->createGame($request);
 
-        // Règles de score (bornées pour rester jouables)
-        $game->setSetPoints(max(1, min(99, $request->request->getInt('set_points', 25))));
-        $game->setDecisiveSetPoints(max(1, min(99, $request->request->getInt('decisive_set_points', 15))));
-        $game->setSetsToWin(max(1, min(5, $request->request->getInt('sets_to_win', 3))));
-        $entityManager->persist($game);
+        $team1 = $gameFactory->addTeam($game, (string) $request->request->get('team1_name'), $request->request->getInt('team1_court_size', 6));
+        $team2 = $gameFactory->addTeam($game, (string) $request->request->get('team2_name'), $request->request->getInt('team2_court_size', 6));
 
-        // Création des équipes, avec leur nombre de joueurs sur le terrain (1 à 6)
-        $team1 = new Team();
-        $team1->setName($request->request->get('team1_name'));
-        $team1->setGame($game);
-        $team1->setCourtSize(max(1, min(6, $request->request->getInt('team1_court_size', 6))));
-        $entityManager->persist($team1);
+        $gameFactory->addPlayers($game, $team1, $gameFactory->playersFromNames($request->request->all('team1_players')));
+        $gameFactory->addPlayers($game, $team2, $gameFactory->playersFromNames($request->request->all('team2_players')));
 
-        $team2 = new Team();
-        $team2->setName($request->request->get('team2_name'));
-        $team2->setGame($game);
-        $team2->setCourtSize(max(1, min(6, $request->request->getInt('team2_court_size', 6))));
-        $entityManager->persist($team2);
-
-        $entityManager->flush();
-
-        // Création des joueurs pour chaque équipe
-
-        $players1 = $request->request->all('team1_players');
-        $courtSize = $team1->getCourtSize();
-        foreach ($players1 as $index => $playerName) {
-            $player = new Player();
-            $player->setName($playerName);
-            $entityManager->persist($player);
-
-            $gamePlayer = new GamePlayer();
-            $gamePlayer->setGame($game);
-            $gamePlayer->setTeam($team1);
-            $gamePlayer->setPlayer($player);
-            $gamePlayer->setIsOnCourt($index < $courtSize);
-            $gamePlayer->setPosition($index < $courtSize ? $index + 1 : null);
-            $entityManager->persist($gamePlayer);
-        }
-
-        $players2 = $request->request->all('team2_players');
-        $courtSize = $team2->getCourtSize();
-        foreach ($players2 as $index => $playerName) {
-            $player = new Player();
-            $player->setName($playerName);
-            $entityManager->persist($player);
-
-            $gamePlayer = new GamePlayer();
-            $gamePlayer->setGame($game);
-            $gamePlayer->setTeam($team2);
-            $gamePlayer->setPlayer($player);
-            $gamePlayer->setIsOnCourt($index < $courtSize);
-            $gamePlayer->setPosition($index < $courtSize ? $index + 1 : null);
-            $entityManager->persist($gamePlayer);
-        }
-
-        // Création du premier set
-
-        $manche = new Manche();
-        $manche->setGame($game);
-        $manche->setNumber(1);
-        $manche->setScoreTeam1(0);
-        $manche->setScoreTeam2(0);
-        $manche->setStatus('in_progress');
-        $entityManager->persist($manche);
-
-        $entityManager->flush();
+        $gameFactory->start($game);
 
         return $this->redirectToRoute('app_game_view', ['id' => $game->getId()]);
     }

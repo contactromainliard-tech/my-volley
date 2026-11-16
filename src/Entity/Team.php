@@ -26,6 +26,11 @@ class Team
     #[ORM\Column(options: ['default' => 6])]
     private int $court_size = 6;
 
+    // Équipe du club représentée dans ce match ; null pour une équipe saisie à la main
+    #[ORM\ManyToOne]
+    #[ORM\JoinColumn(onDelete: 'SET NULL')]
+    private ?ClubTeam $clubTeam = null;
+
     /**
      * @var Collection<int, Game>
      */
@@ -117,6 +122,18 @@ class Team
     public function setGame(?Game $game): static
     {
         $this->game = $game;
+
+        return $this;
+    }
+
+    public function getClubTeam(): ?ClubTeam
+    {
+        return $this->clubTeam;
+    }
+
+    public function setClubTeam(?ClubTeam $clubTeam): static
+    {
+        $this->clubTeam = $clubTeam;
 
         return $this;
     }

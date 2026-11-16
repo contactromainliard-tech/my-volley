@@ -17,6 +17,22 @@
     {% if membership.admin %}<span class="badge">Admin</span>{% endif %}
 </div>
 
+{# ── Matchs ── #}
+<div class="card">
+    <div style="display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 8px;">
+        <p class="card-title" style="margin: 0;">📋 Matchs</p>
+        <a href="{{ path('app_club_match_new') }}" class="btn btn-primary btn-small">+ Nouveau match</a>
+    </div>
+    {% for game in club.games|slice(0, 5) %}
+        {% include 'club/_match_row.html.twig' %}
+    {% else %}
+        <p class="muted">Aucun match pour l'instant.</p>
+    {% endfor %}
+    {% if club.games|length > 5 %}
+        <a href="{{ path('app_club_matches') }}" class="muted" style="display: block; text-align: center; margin-top: 10px; color: #60a5fa; font-weight: 700; text-decoration: none;">Voir les {{ club.games|length }} matchs ›</a>
+    {% endif %}
+</div>
+
 {# ── Équipes ── #}
 <div class="card">
     <p class="card-title">🏐 Équipes</p>

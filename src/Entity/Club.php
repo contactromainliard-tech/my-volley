@@ -46,11 +46,27 @@ class Club
     #[ORM\OrderBy(['name' => 'ASC'])]
     private Collection $players;
 
+    /**
+     * @var Collection<int, Game>
+     */
+    #[ORM\OneToMany(targetEntity: Game::class, mappedBy: 'club')]
+    #[ORM\OrderBy(['created_at' => 'DESC'])]
+    private Collection $games;
+
     public function __construct()
     {
         $this->members = new ArrayCollection();
         $this->teams = new ArrayCollection();
         $this->players = new ArrayCollection();
+        $this->games = new ArrayCollection();
+    }
+
+    /**
+     * @return Collection<int, Game>
+     */
+    public function getGames(): Collection
+    {
+        return $this->games;
     }
 
     public static function generateInviteCode(): string

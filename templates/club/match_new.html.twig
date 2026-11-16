@@ -1,0 +1,144 @@
+{% extends 'layout.html.twig' %}
+
+{% block title %}Nouveau match - {{ club.name }}{% endblock %}
+
+{% block content %}
+<style>
+    .player-check {
+        display: flex; align-items: center; gap: 10px;
+        padding: 10px 12px; border-radius: 12px;
+        background: rgba(255,255,255,0.03);
+        border: 1px solid rgba(255,255,255,0.06);
+        cursor: pointer; font-size: 14px;
+    }
+    .player-check input { width: 18px; height: 18px; flex-shrink: 0; cursor: pointer; }
+    .player-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 8px; }
+    .mode-switch { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 14px; }
+    .mode-switch label {
+        padding: 10px; border-radius: 12px; text-align: center; cursor: pointer;
+        font-size: 13px; font-weight: 700;
+        border: 1px solid rgba(255,255,255,0.1); background: rgba(255,255,255,0.04); color: #94a3b8;
+    }
+    .mode-switch input { display: none; }
+    .mode-switch label:has(input:checked) { background: rgba(96,165,250,0.15); border-color: rgba(96,165,250,0.5); color: #93c5fd; }
+    .player-row { display: flex; gap: 8px; margin-bottom: 8px; }
+    .hidden { display: none !important; }
+</style>
+
+<a href="{{ path('app_club') }}" class="muted" style="text-decoration: none;">‹ {{ club.name }}</a>
+<h2 class="page-title" style="margin-top: 8px;">Nouveau match</h2>
+<p class="page-subtitle">Les statistiques des joueurs du club seront conservées.</p>
+
+{# Liste des joueurs du club à cocher, pré-cochés selon l'effectif de l'équipe choisie #}
+{% macro playerChecks(club, name) %}
+    <div class="player-grid" data-player-checks="{{ name }}">
+        {% for player in club.players %}
+            <label class="player-check">
+                <input type="checkbox" name="{{ name }}[]" value="{{ player.id }}">
+                <span>{% if player.number is not null %}<span class="muted">#{{ player.number }}</span> {% endif %}{{ player.name }}</span>
+            </label>
+        {% else %}
+            <p class="muted">Aucun joueur dans le club.</p>
+        {% endfor %}
+    </div>
+{% endmacro %}
+
+<form method="post" action="{{ path('app_club_match_create') }}">
+    <input type="hidden" name="_token" value="{{ csrf_token('club') }}">
+
+    {# ── Notre équipe ── #}
+    <div class="card" style="border-color: rgba(248,113,113,0.25); background: linear-gradient(145deg, rgba(220,38,38,0.12), rgba(127,29,29,0.05));">
+        <p class="card-title" style="color: #fca5a5;">🏐 Notre équipe</p>
+        <div class="form-row">
+            <label class="form-label" for="team_id">Équipe</label>
+            <select id="team_id" name="team_id" class="form-input">
+                {% for team in club.teams %}<option value="{{ team.id }}">{{ team.name }}</option>{% endfor %}
+            </select>
+        </div>
+        <label class="form-label">Joueurs présents</label>
+        {{ _self.playerChecks(club, 'player_ids') }}
+        <p class="muted" style="margin-top: 10px;">L'effectif de l'équipe est coché ; tu peux ajouter des renforts du club. La composition se règle au début du match.</p>
+    </div>
+
+    {# ── Adversaire ── #}
+    <div class="card" style="border-color: rgba(96,165,250,0.25); background: linear-gradient(145deg, rgba(37,99,235,0.12), rgba(29,78,216,0.05));">
+        <p class="card-title" style="color: #93c5fd;">🆚 Adversaire</p>
+        <div class="mode-switch">
+            <label><input type="radio" name="opponent_mode" value="external" checked> Équipe extérieure</label>
+            <label><input type="radio" name="opponent_mode" value="club" {{ club.teams|length < 2 ? 'disabled' }}> Équipe du club</label>
+        </div>
+
+        <div id="opponent-external">
+            <div class="form-row">
+                <label class="form-label" for="opponent_name">Nom de l'équipe</label>
+                <input type="text" id="opponent_name" name="opponent_name" maxlength="255" placeholder="Ex : La Roche-sur-Yon" class="form-input">
+            </div>
+            <label class="form-label">Joueurs <span style="text-transform: none; letter-spacing: 0;">(facultatif)</span></label>
+            <div id="opponent-players">
+                <div class="player-row"><input type="text" name="opponent_players[]" placeholder="Nom du joueur" class="form-input"></div>
+            </div>
+            <button type="button" class="btn btn-small" onclick="addOpponentPlayer()">+ Ajouter un joueur</button>
+        </div>
+
+        <div id="opponent-club" class="hidden">
+            <div class="form-row">
+                <label class="form-label" for="opponent_team_id">Équipe</label>
+                <select id="opponent_team_id" name="opponent_team_id" class="form-input">
+                    {% for team in club.teams %}<option value="{{ team.id }}">{{ team.name }}</option>{% endfor %}
+                </select>
+            </div>
+            <label class="form-label">Joueurs présents</label>
+            {{ _self.playerChecks(club, 'opponent_player_ids') }}
+        </div>
+    </div>
+
+    {% include 'game/_format.html.twig' %}
+
+    <button type="submit" class="btn btn-primary btn-block" style="padding: 16px; font-size: 16px;">🏐 Lancer le match →</button>
+</form>
+
+<script>
+    const rosters = {{ rosters|json_encode|raw }};
+
+    // Coche l'effectif de l'équipe choisie
+    function checkRoster(selectId, checksName) {
+        const roster = rosters[document.getElementById(selectId).value] ?? [];
+        document.querySelectorAll(`[data-player-checks="${checksName}"] input`).forEach(cb => {
+            cb.checked = roster.includes(parseInt(cb.value));
+        });
+    }
+
+    function addOpponentPlayer() {
+        const row = document.createElement('div');
+        row.className = 'player-row';
+        row.innerHTML = '<input type="text" name="opponent_players[]" placeholder="Nom du joueur" class="form-input"><button type="button" class="btn btn-small btn-danger">×</button>';
+        row.querySelector('button').onclick = () => row.remove();
+        document.getElementById('opponent-players').appendChild(row);
+        row.querySelector('input').focus();
+    }
+
+    function updateOpponentMode() {
+        const isClub = document.querySelector('input[name=opponent_mode]:checked').value === 'club';
+        document.getElementById('opponent-external').classList.toggle('hidden', isClub);
+        document.getElementById('opponent-club').classList.toggle('hidden', !isClub);
+        document.getElementById('opponent_name').required = !isClub;
+        // Les cases de l'équipe masquée ne doivent pas être envoyées
+        document.querySelectorAll('[data-player-checks="opponent_player_ids"] input').forEach(cb => cb.disabled = !isClub);
+        if (isClub) {
+            // Par défaut, une autre équipe que la nôtre
+            const select = document.getElementById('opponent_team_id');
+            if (select.value === document.getElementById('team_id').value) {
+                const other = [...select.options].find(o => o.value !== document.getElementById('team_id').value);
+                if (other) select.value = other.value;
+            }
+            checkRoster('opponent_team_id', 'opponent_player_ids');
+        }
+    }
+
+    document.getElementById('team_id').addEventListener('change', () => checkRoster('team_id', 'player_ids'));
+    document.getElementById('opponent_team_id').addEventListener('change', () => checkRoster('opponent_team_id', 'opponent_player_ids'));
+    document.querySelectorAll('input[name=opponent_mode]').forEach(r => r.addEventListener('change', updateOpponentMode));
+    checkRoster('team_id', 'player_ids');
+    updateOpponentMode();
+</script>
+{% endblock %}

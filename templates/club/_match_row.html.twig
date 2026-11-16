@@ -1,0 +1,29 @@
+{# Une ligne d'historique : date, équipes, sets et statut #}
+{% set team1 = game.teams|first %}
+{% set team2 = game.teams|last %}
+{% set sets1 = game.manches|filter(m => m.winnerTeam and m.winnerTeam.id == team1.id)|length %}
+{% set sets2 = game.manches|filter(m => m.winnerTeam and m.winnerTeam.id == team2.id)|length %}
+<a href="{{ path('app_game_view', {id: game.id}) }}" class="list-row" style="text-decoration: none; color: inherit;">
+    <div style="min-width: 0;">
+        <div style="font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">
+            <span style="color: #fca5a5;">{{ team1.name }}</span>
+            <span class="muted">vs</span>
+            <span style="color: #93c5fd;">{{ team2.name }}</span>
+        </div>
+        <div class="muted">
+            {{ game.createdAt|date('d/m/Y H:i') }} · {{ team1.courtSize }}v{{ team2.courtSize }}
+        </div>
+    </div>
+    <div style="display: flex; align-items: center; gap: 10px; flex-shrink: 0;">
+        <span style="font-size: 18px; font-weight: 900;">
+            <span style="color: {{ sets1 > sets2 ? '#fca5a5' : '#94a3b8' }};">{{ sets1 }}</span>
+            <span class="muted">-</span>
+            <span style="color: {{ sets2 > sets1 ? '#93c5fd' : '#94a3b8' }};">{{ sets2 }}</span>
+        </span>
+        {% if game.status == 'finished' %}
+            <span class="badge" style="background: rgba(255,255,255,0.06); color: #94a3b8;">Terminé</span>
+        {% else %}
+            <span class="badge" style="background: rgba(34,197,94,0.15); color: #86efac;">En cours</span>
+        {% endif %}
+    </div>
+</a>
