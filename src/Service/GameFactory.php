@@ -69,13 +69,25 @@ final class GameFactory
     }
 
     /**
-     * Joueurs saisis à la main (match rapide ou adversaire extérieur)
+     * Joueurs saisis à la main (match rapide ou adversaire extérieur).
+     * Les noms restent facultatifs : un joueur sans nom devient « IC » + son numéro,
+     * et l'équipe est complétée jusqu'à remplir le terrain pour que chaque serveur reste identifiable
      *
      * @param string[] $names
      * @return Player[]
      */
-    public function playersFromNames(array $names): array
+    public function playersFromNames(array $names, int $courtSize): array
     {
+        $names = array_values(array_map(fn($name) => mb_substr(trim((string) $name), 0, 255), $names));
+        foreach ($names as $index => $name) {
+            if ($name === '') {
+                $names[$index] = 'IC' . ($index + 1);
+            }
+        }
+        for ($index = count($names); $index < $courtSize; $index++) {
+            $names[] = 'IC' . ($index + 1);
+        }
+
         return array_map(function (string $name) {
             $player = new Player();
             $player->setName($name);

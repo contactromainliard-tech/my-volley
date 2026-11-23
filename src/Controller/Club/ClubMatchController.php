@@ -67,7 +67,8 @@ final class ClubMatchController extends AbstractClubController
                 return $this->redirectToRoute('app_club_match_new');
             }
             $names = array_filter(array_map('trim', $request->request->all('opponent_players')), fn($n) => $n !== '' && mb_strlen($n) <= 255);
-            $opponentPlayers = $gameFactory->playersFromNames(array_values($names));
+            // Complétée par des joueurs « IC » si l'adversaire n'est pas entièrement renseigné
+            $opponentPlayers = $gameFactory->playersFromNames(array_values($names), max(1, min(6, $request->request->getInt('team2_court_size', 6))));
         }
 
         $game = $gameFactory->createGame($request, $club);

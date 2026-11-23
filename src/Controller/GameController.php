@@ -32,13 +32,14 @@ final class GameController extends AbstractController
         $team1 = $gameFactory->addTeam($game, (string) $request->request->get('team1_name'), $request->request->getInt('team1_court_size', 6));
         $team2 = $gameFactory->addTeam($game, (string) $request->request->get('team2_name'), $request->request->getInt('team2_court_size', 6));
 
-        $gameFactory->addPlayers($game, $team1, $gameFactory->playersFromNames($request->request->all('team1_players')));
-        $gameFactory->addPlayers($game, $team2, $gameFactory->playersFromNames($request->request->all('team2_players')));
+        $gameFactory->addPlayers($game, $team1, $gameFactory->playersFromNames($request->request->all('team1_players'), $team1->getCourtSize()));
+        $gameFactory->addPlayers($game, $team2, $gameFactory->playersFromNames($request->request->all('team2_players'), $team2->getCourtSize()));
 
         $gameFactory->start($game);
 
         return $this->redirectToRoute('app_game_view', ['id' => $game->getId()]);
     }
+
     #[Route('/game/service', name: 'app_game_service', methods: ['POST'])]
     public function setServiceTeam(Request $request, EntityManagerInterface $entityManager)
     {
