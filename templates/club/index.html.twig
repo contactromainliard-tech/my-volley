@@ -21,7 +21,10 @@
 <div class="card">
     <div style="display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 8px;">
         <p class="card-title" style="margin: 0;">📋 Matchs</p>
-        <a href="{{ path('app_club_match_new') }}" class="btn btn-primary btn-small">+ Nouveau match</a>
+        <div style="display: flex; gap: 6px;">
+            <a href="{{ path('app_club_stats') }}" class="btn btn-small">📊 Statistiques</a>
+            <a href="{{ path('app_club_match_new') }}" class="btn btn-primary btn-small">+ Nouveau match</a>
+        </div>
     </div>
     {% for game in club.games|slice(0, 5) %}
         {% include 'club/_match_row.html.twig' %}

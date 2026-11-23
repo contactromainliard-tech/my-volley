@@ -1,0 +1,129 @@
+{% extends 'layout.html.twig' %}
+
+{% block title %}Statistiques - {{ club.name }}{% endblock %}
+
+{% block content %}
+<style>
+    .team-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 12px; }
+    .team-record { border-radius: 16px; padding: 16px; background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.08); text-decoration: none; color: inherit; display: block; }
+    .team-record.active { border-color: rgba(96,165,250,0.6); background: rgba(96,165,250,0.08); }
+    .record-figures { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 12px; text-align: center; }
+    .record-figures strong { display: block; font-size: 20px; font-weight: 900; }
+    .record-figures span { font-size: 11px; color: #64748b; }
+
+    .table-wrap { overflow-x: auto; margin: 0 -20px; padding: 0 20px; }
+    .stats-table { width: 100%; border-collapse: collapse; font-size: 13px; white-space: nowrap; }
+    .stats-table th {
+        font-size: 11px; font-weight: 700; color: #64748b; text-transform: uppercase; letter-spacing: 0.05em;
+        text-align: right; padding: 8px 6px; border-bottom: 1px solid rgba(255,255,255,0.1);
+        cursor: pointer; user-select: none;
+    }
+    .stats-table th:first-child, .stats-table td:first-child { text-align: left; position: sticky; left: 0; background: #0a0f1c; }
+    .stats-table th.sorted { color: #93c5fd; }
+    .stats-table td { text-align: right; padding: 10px 6px; border-bottom: 1px solid rgba(255,255,255,0.05); font-variant-numeric: tabular-nums; }
+    .stats-table td.zero { color: #334155; }
+    .stats-table .col-points { color: #86efac; font-weight: 800; }
+    .stats-table .col-faults { color: #fca5a5; font-weight: 700; }
+</style>
+
+<a href="{{ path('app_club') }}" class="muted" style="text-decoration: none;">‹ {{ club.name }}</a>
+<h2 class="page-title" style="margin-top: 8px;">Statistiques</h2>
+<p class="page-subtitle">Cumul de tous les matchs du club{{ clubTeam ? ' · équipe ' ~ clubTeam.name }}. Les points annulés ne comptent pas.</p>
+
+{# ── Bilan des équipes ── #}
+<div class="card">
+    <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px;">
+        <p class="card-title" style="margin: 0;">🏐 Équipes</p>
+        {% if clubTeam %}<a href="{{ path('app_club_stats') }}" class="btn btn-small">Tout le club</a>{% endif %}
+    </div>
+    <div class="team-grid">
+        {% for team in club.teams %}
+            {% set r = teamRecords[team.id] %}
+            <a href="{{ path('app_club_stats', {team: team.id}) }}" class="team-record {{ clubTeam and clubTeam.id == team.id ? 'active' }}">
+                <div style="display: flex; justify-content: space-between; align-items: baseline;">
+                    <span style="font-weight: 800;">{{ team.name }}</span>
+                    <span class="muted">{{ r.played }} match{{ r.played > 1 ? 's' }}</span>
+                </div>
+                <div class="record-figures">
+                    <div><strong><span style="font-size: inherit; color: #86efac;">{{ r.wins }}</span>-<span style="font-size: inherit; color: #fca5a5;">{{ r.losses }}</span></strong><span>Victoires-Défaites</span></div>
+                    <div><strong>{{ r.sets_won }}-{{ r.sets_lost }}</strong><span>Sets</span></div>
+                    <div><strong>{{ r.points_for }}-{{ r.points_against }}</strong><span>Points</span></div>
+                </div>
+            </a>
+        {% else %}
+            <p class="muted">Aucune équipe.</p>
+        {% endfor %}
+    </div>
+</div>
+
+{# ── Joueurs ── #}
+<div class="card">
+    <p class="card-title">👥 Joueurs</p>
+    {% if players is empty %}
+        <p class="muted">Aucun joueur.</p>
+    {% else %}
+        <div class="table-wrap">
+            <table class="stats-table" id="players-table">
+                <thead>
+                    <tr>
+                        <th data-type="text">Joueur</th>
+                        <th title="Matchs joués">MJ</th>
+                        <th title="Victoires">V</th>
+                        <th title="Aces" >Ace</th>
+                        <th title="Attaques gagnantes">Att.</th>
+                        <th title="Blocks gagnants">Blk</th>
+                        <th title="Total des points marqués" class="sorted">Pts</th>
+                        <th title="Fautes de service">F. serv.</th>
+                        <th title="Fautes d'attaque">F. att.</th>
+                        <th title="Autres fautes">F. autres</th>
+                        <th title="Total des fautes">Fautes</th>
+                        <th title="Points marqués moins fautes">+/-</th>
+                        <th title="Points gagnés quand le joueur était au service">Serv. %</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for l in players %}
+                        <tr>
+                            <td data-value="{{ l.player.name }}">
+                                <a href="{{ path('app_club_player', {id: l.player.id}) }}" style="color: inherit; text-decoration: none; font-weight: 700;">
+                                    {% if l.player.number is not null %}<span class="muted">#{{ l.player.number }}</span> {% endif %}{{ l.player.name }}
+                                </a>
+                            </td>
+                            {% for key in ['played', 'wins', 'ace', 'attack', 'block', 'points', 'fault_service', 'fault_attack', 'fault', 'faults', 'balance'] %}
+                                <td data-value="{{ l[key] }}" class="{{ l[key] == 0 ? 'zero' }} {{ key == 'points' ? 'col-points' }} {{ key == 'faults' ? 'col-faults' }}">
+                                    {{ key == 'balance' and l[key] > 0 ? '+' }}{{ l[key] }}
+                                </td>
+                            {% endfor %}
+                            <td data-value="{{ l.serve_rate ?? -1 }}" class="{{ l.serve_rate is null ? 'zero' }}" title="{{ l.serve_won }} / {{ l.served }}">
+                                {{ l.serve_rate is null ? '—' : l.serve_rate ~ ' %' }}
+                            </td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        <p class="muted" style="margin-top: 12px;">Touche un titre de colonne pour trier. « Serv. % » : part des points gagnés quand le joueur était au service.</p>
+    {% endif %}
+</div>
+
+<script>
+    // Tri du tableau en touchant un titre de colonne (2e appui : ordre inverse)
+    (() => {
+        const table = document.getElementById('players-table');
+        if (!table) return;
+        let sortedCol = 6, desc = true;
+        table.querySelectorAll('th').forEach((th, col) => th.addEventListener('click', () => {
+            desc = sortedCol === col ? !desc : th.dataset.type !== 'text';
+            sortedCol = col;
+            table.querySelectorAll('th').forEach(h => h.classList.toggle('sorted', h === th));
+            const rows = [...table.tBodies[0].rows];
+            rows.sort((a, b) => {
+                const va = a.cells[col].dataset.value, vb = b.cells[col].dataset.value;
+                const cmp = th.dataset.type === 'text' ? va.localeCompare(vb, 'fr') : parseFloat(va) - parseFloat(vb);
+                return desc ? -cmp : cmp;
+            });
+            rows.forEach(r => table.tBodies[0].appendChild(r));
+        }));
+    })();
+</script>
+{% endblock %}

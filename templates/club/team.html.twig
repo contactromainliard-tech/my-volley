@@ -7,7 +7,10 @@
 
 <a href="{{ path('app_club') }}" class="muted" style="text-decoration: none;">‹ {{ club.name }}</a>
 <h2 class="page-title" style="margin-top: 8px;">{{ team.name }}</h2>
-<p class="page-subtitle">{{ team.players|length }} joueur{{ team.players|length > 1 ? 's' }} dans l'effectif</p>
+<p class="page-subtitle">
+    {{ team.players|length }} joueur{{ team.players|length > 1 ? 's' }} dans l'effectif ·
+    <a href="{{ path('app_club_stats', {team: team.id}) }}" style="color: #60a5fa; font-weight: 700; text-decoration: none;">📊 Statistiques</a>
+</p>
 
 {# ── Effectif ── #}
 <div class="card">

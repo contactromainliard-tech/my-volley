@@ -3,6 +3,7 @@
 namespace App\Controller\Club;
 
 use App\Entity\Player;
+use App\Service\ClubStats;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -35,7 +36,7 @@ final class ClubPlayerController extends AbstractClubController
     }
 
     #[Route('/club/player/{id}', name: 'app_club_player', methods: ['GET', 'POST'], requirements: ['id' => '\d+'])]
-    public function edit(int $id, Request $request, EntityManagerInterface $entityManager): Response
+    public function edit(int $id, Request $request, EntityManagerInterface $entityManager, ClubStats $clubStats): Response
     {
         $player = $this->findPlayer($entityManager, $id);
 
@@ -54,8 +55,22 @@ final class ClubPlayerController extends AbstractClubController
             }
         }
 
+        // Détail par match et cumul sur tous les matchs du club
+        $matches = $clubStats->playerMatches($player);
+        $totals = [];
+        foreach (['ace', 'attack', 'block', 'points', 'fault_service', 'fault_attack', 'fault', 'faults', 'team_points'] as $key) {
+            $totals[$key] = array_sum(array_column($matches, $key));
+        }
+        $totals['played'] = count($matches);
+        $totals['wins'] = count(array_filter($matches, fn($m) => $m['won'] === true));
+        // Sur l'ensemble de ses matchs : part des points de son équipe, et efficacité
+        $totals['team_share'] = ClubStats::percent($totals['points'], $totals['team_points']);
+        $totals['efficiency'] = ClubStats::percent($totals['points'], $totals['points'] + $totals['faults']);
+
         return $this->render('club/player.html.twig', [
-            'player' => $player,
+            'player'  => $player,
+            'matches' => $matches,
+            'totals'  => $totals,
         ]);
     }
 
