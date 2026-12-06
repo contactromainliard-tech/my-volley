@@ -4,592 +4,260 @@
 
 {% block body %}
 <style>
-    * { box-sizing: border-box; margin: 0; padding: 0; }
-
-    body {
-        background: #050810;
-        min-height: 100vh;
-        font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
-        color: #e2e8f0;
-        overflow: hidden;
-    }
-
-    .hidden { display: none !important; }
-
-    .arena-bg {
-        position: fixed; inset: 0;
-        background-image: url('/images/arena.png');
-        background-size: cover;
-        background-position: center;
-        opacity: 0.3;
-        z-index: 0;
-    }
-    .arena-overlay {
-        position: fixed; inset: 0;
-        background: linear-gradient(to bottom, rgba(5,8,16,0.6) 0%, rgba(5,8,16,0.2) 40%, rgba(5,8,16,0.2) 60%, rgba(5,8,16,0.97) 100%);
-        z-index: 0;
-    }
+    body { overflow: hidden; }
 
     .app-container {
-        position: relative; z-index: 1;
-        height: 100vh;
+        height: 100vh; height: 100dvh;
+        max-width: 1400px; margin: 0 auto;
         display: flex; flex-direction: column;
-        padding: 14px 16px 12px;
-        gap: 12px;
+        padding: var(--space-5) var(--space-6);
+        gap: var(--space-4);
     }
 
-    .team-card {
-        flex: 1;
-        border-radius: 22px;
-        padding: 18px 16px;
-        display: flex;
-        flex-direction: column;
-        align-items: center;
-        justify-content: space-between;
-        gap: 12px;
-        position: relative;
-        overflow: hidden;
+    /* ── Barre du haut ── */
+    .match-top { display: flex; align-items: center; justify-content: space-between; gap: var(--space-4); flex-shrink: 0; }
+    .match-top .logo, .match-top .end-btn { flex: 1; }
+    .match-top .end-wrap { flex: 1; display: flex; justify-content: flex-end; }
+    .sets-board {
+        display: flex; align-items: center; gap: var(--space-4);
+        padding: var(--space-2) var(--space-5);
+        border-radius: var(--radius-full);
+        background: var(--bg-surface); border: 1px solid var(--border-subtle);
+        min-width: 0;
     }
-    .team-card.team1 {
-        background: linear-gradient(145deg, rgba(220,38,38,0.3) 0%, rgba(127,29,29,0.15) 100%);
-        border: 1px solid rgba(248,113,113,0.25);
-        box-shadow: 0 0 40px rgba(220,38,38,0.12), inset 0 0 60px rgba(220,38,38,0.04);
-    }
-    .team-card.team2 {
-        background: linear-gradient(145deg, rgba(37,99,235,0.3) 0%, rgba(29,78,216,0.15) 100%);
-        border: 1px solid rgba(96,165,250,0.25);
-        box-shadow: 0 0 40px rgba(37,99,235,0.12), inset 0 0 60px rgba(37,99,235,0.04);
-    }
+    .sets-board .team { font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 220px; }
+    .sets-board .sets { font-family: var(--font-display); font-size: 32px; font-weight: 700; line-height: 1; display: flex; gap: var(--space-2); align-items: center; }
 
-    .card-header {
-        display: flex;
-        align-items: center;
-        gap: 12px;
-        width: 100%;
+    /* ── Terrain ── */
+    main.court { flex: 1; display: flex; gap: var(--space-5); min-height: 0; align-items: stretch; }
+    .score-panel {
+        flex: 1; min-width: 0;
+        display: flex; flex-direction: column; justify-content: space-between; gap: var(--space-3);
+        border-radius: var(--radius-xl);
+        padding: var(--space-6);
+        transition: box-shadow .3s;
     }
-    .team-icon {
-        width: 48px; height: 48px;
-        border-radius: 50%;
-        display: flex; align-items: center; justify-content: center;
-        font-size: 24px;
-        flex-shrink: 0;
-    }
-    .team1 .team-icon {
-        background: radial-gradient(circle, rgba(248,113,113,0.25), rgba(220,38,38,0.1));
-        border: 2px solid rgba(248,113,113,0.35);
-        box-shadow: 0 0 16px rgba(248,113,113,0.3);
-    }
-    .team2 .team-icon {
-        background: radial-gradient(circle, rgba(96,165,250,0.25), rgba(37,99,235,0.1));
-        border: 2px solid rgba(96,165,250,0.35);
-        box-shadow: 0 0 16px rgba(96,165,250,0.3);
-    }
-    .card-header-text { flex: 1; }
+    .score-panel.home { background: var(--home-soft); border: 1px solid rgba(255,77,94,0.35); }
+    .score-panel.away { background: var(--away-soft); border: 1px solid rgba(76,141,255,0.35); }
+    .score-panel.is-serving { box-shadow: 0 0 0 1px rgba(215,255,58,0.25); }
+    .panel-head { display: flex; justify-content: space-between; align-items: flex-start; gap: var(--space-3); }
+    .panel-head > div { min-width: 0; }
+    .home .panel-side { color: var(--home); }
+    .away .panel-side { color: var(--away); }
     .team-name {
-        font-size: 17px;
-        font-weight: 800;
-        text-transform: uppercase;
-        letter-spacing: 0.06em;
+        font-family: var(--font-display); font-size: 24px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.01em;
+        white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
     }
-    .team1 .team-name { color: #fca5a5; }
-    .team2 .team-name { color: #93c5fd; }
-    .team-underline {
-        width: 36px; height: 3px;
-        border-radius: 2px;
-        margin-top: 5px;
+    .home .team-name { color: var(--home-text); }
+    .away .team-name { color: var(--away-text); }
+    .serve-pill {
+        display: inline-flex; align-items: center; gap: var(--space-2); flex-shrink: 0;
+        padding: 6px var(--space-3); border-radius: var(--radius-full);
+        background: var(--volt); color: var(--text-on-accent);
+        font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.08em;
+        visibility: hidden;
     }
-    .team1 .team-underline { background: #f87171; box-shadow: 0 0 8px #f87171; }
-    .team2 .team-underline { background: #60a5fa; box-shadow: 0 0 8px #60a5fa; }
-
-    .score-inner {
-        width: 100%;
-        border-radius: 16px;
-        padding: 16px 12px;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        flex: 1;
-    }
-    .team1 .score-inner {
-        background: rgba(0,0,0,0.35);
-        border: 1px solid rgba(248,113,113,0.15);
-    }
-    .team2 .score-inner {
-        background: rgba(0,0,0,0.35);
-        border: 1px solid rgba(96,165,250,0.15);
-    }
+    .serve-pill::before { content: ''; width: 8px; height: 8px; border-radius: 50%; background: var(--text-on-accent); }
+    .is-serving .serve-pill { visibility: visible; }
     .team-score {
-        font-size: 90px;
-        font-weight: 900;
-        line-height: 1;
-        letter-spacing: -3px;
-    }
-    .team1 .team-score {
-        color: #f87171;
-        text-shadow: 0 0 40px rgba(248,113,113,0.7), 0 0 80px rgba(248,113,113,0.3);
-    }
-    .team2 .team-score {
-        color: #60a5fa;
-        text-shadow: 0 0 40px rgba(96,165,250,0.7), 0 0 80px rgba(96,165,250,0.3);
-    }
-
-    .btn-plus {
-        width: 72px; height: 72px;
-        border-radius: 50%;
-        border: none;
-        cursor: pointer;
-        font-size: 22px;
-        font-weight: 900;
-        color: white;
-        transition: all 0.15s;
-        backdrop-filter: blur(8px);
-    }
-    .team1 .btn-plus {
-        background: radial-gradient(circle at 40% 35%, rgba(248,113,113,0.85), rgba(220,38,38,0.7));
-        box-shadow: 0 0 30px rgba(248,113,113,0.5), 0 0 60px rgba(248,113,113,0.2), inset 0 1px 0 rgba(255,255,255,0.2);
-    }
-    .team2 .btn-plus {
-        background: radial-gradient(circle at 40% 35%, rgba(96,165,250,0.85), rgba(37,99,235,0.7));
-        box-shadow: 0 0 30px rgba(96,165,250,0.5), 0 0 60px rgba(96,165,250,0.2), inset 0 1px 0 rgba(255,255,255,0.2);
-    }
-    .btn-plus:active { transform: scale(0.93); }
-
-    .center-panel {
-        display: flex;
-        flex-direction: column;
-        align-items: center;
-        justify-content: center;
-        gap: 14px;
-        flex-shrink: 0;
-        width: 180px;
-    }
-    .manche-box {
-        background: rgba(255,255,255,0.06);
-        border: 1px solid rgba(255,255,255,0.1);
-        border-radius: 14px;
-        padding: 6px 18px;
+        font-family: var(--font-display); font-weight: 700;
+        font-size: clamp(96px, 26vh, 240px); line-height: .85; letter-spacing: -0.02em;
         text-align: center;
-        white-space: nowrap;
+        font-variant-numeric: tabular-nums;
     }
-    .service-ball {
-        width: 68px; height: 68px;
-        border-radius: 50%;
-        display: flex; align-items: center; justify-content: center;
-        font-size: 34px;
-        background: rgba(255,255,255,0.05);
-        border: 2px solid rgba(255,255,255,0.15);
-        transition: all 0.3s;
+    .home .team-score { color: var(--home); }
+    .away .team-score { color: var(--away); }
+    .btn-point {
+        width: 100%;
+        display: flex; align-items: center; justify-content: center; gap: var(--space-2);
+        padding: var(--space-5); border: none; border-radius: var(--radius-lg);
+        font-family: var(--font-display); font-size: 24px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.02em;
+        color: var(--text-primary); cursor: pointer;
+        transition: transform .1s, filter .15s;
     }
-    .service-ball.team1-service {
-        border-color: #f87171;
-        box-shadow: 0 0 25px rgba(248,113,113,0.5), 0 0 50px rgba(248,113,113,0.2);
-    }
-    .service-ball.team2-service {
-        border-color: #60a5fa;
-        box-shadow: 0 0 25px rgba(96,165,250,0.5), 0 0 50px rgba(96,165,250,0.2);
-    }
+    .home .btn-point { background: var(--home); }
+    .away .btn-point { background: var(--away); }
+    .btn-point:hover { filter: brightness(1.08); }
+    .btn-point:active { transform: scale(0.98); }
+    .btn-point svg { width: 22px; height: 22px; }
 
+    /* ── Panneau central ── */
+    .center-panel { width: 176px; flex-shrink: 0; display: flex; flex-direction: column; justify-content: center; gap: var(--space-4); }
+    .info-box {
+        text-align: center;
+        padding: var(--space-4); border-radius: var(--radius-lg);
+        background: var(--bg-surface); border: 1px solid var(--border-subtle);
+    }
+    .manche-num { font-family: var(--font-display); font-size: 88px; font-weight: 700; line-height: .95; }
+    .service-row { display: flex; align-items: center; justify-content: center; gap: var(--space-3); margin: var(--space-3) 0 var(--space-2); }
+    .service-row .arrow { font-size: 14px; opacity: 0; transition: opacity .3s; }
+    #arrow-left { color: var(--home); }
+    #arrow-right { color: var(--away); }
+    .service-ball {
+        width: 14px; height: 14px; border-radius: 50%;
+        background: var(--border-strong);
+        transition: background .3s, box-shadow .3s;
+    }
+    .service-ball.team1-service, .service-ball.team2-service { background: var(--volt); box-shadow: 0 0 16px rgba(215,255,58,0.55); }
+    .service-label { font-size: 13px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+    /* ── Barre d'actions ── */
     .action-bar {
-        background: rgba(8,13,26,0.9);
-        border: 1px solid rgba(255,255,255,0.08);
-        border-radius: 18px;
-        padding: 10px 20px;
-        display: flex;
-        align-items: center;
-        justify-content: space-around;
-        backdrop-filter: blur(12px);
-        flex-shrink: 0;
+        align-self: center; flex-shrink: 0;
+        display: flex; align-items: center; gap: var(--space-1);
+        padding: var(--space-2); border-radius: var(--radius-xl);
+        background: var(--bg-surface); border: 1px solid var(--border-subtle);
     }
     .btn-action {
-        display: flex; flex-direction: column; align-items: center;
-        gap: 5px;
-        background: none; border: none;
-        cursor: pointer;
-        color: #ffffff;
-        font-size: 11px; font-weight: 500;
-        transition: color 0.2s;
-        padding: 4px 10px;
+        display: flex; flex-direction: column; align-items: center; gap: var(--space-1);
+        padding: var(--space-2) var(--space-5); border-radius: var(--radius-md);
+        background: none; border: none; cursor: pointer;
+        color: var(--text-secondary); font-family: var(--font-ui); font-size: 12px; font-weight: 500;
+        transition: background .15s, color .15s;
     }
-    .btn-action:hover { color: #e2e8f0; opacity: 0.8; }
-    .btn-action:active { color: #a78bfa; }
-    .action-divider {
-        width: 1px; height: 28px;
-        background: rgba(255,255,255,0.08);
-    }
+    .btn-action:hover { background: var(--bg-raised); color: var(--text-primary); }
+    .btn-action.read-only { color: var(--volt); cursor: default; }
+    .btn-action.read-only:hover { background: none; }
 
-    .modal-backdrop {
-        position: fixed; inset: 0;
-        background: rgba(5,8,16,0.88);
-        display: flex; align-items: center; justify-content: center;
-        z-index: 50;
-        backdrop-filter: blur(6px);
-    }
-    .modal-card {
-        background: linear-gradient(135deg, #0d1b35, #070c18);
-        border-radius: 24px;
-        padding: 28px;
-        width: 90%;
-        max-width: 320px;
-        border: 1px solid rgba(255,255,255,0.1);
-        box-shadow: 0 25px 60px rgba(0,0,0,0.6);
-    }
-    .modal-btn {
-        width: 100%; padding: 14px; border-radius: 14px;
-        border: 1px solid rgba(255,255,255,0.1);
-        background: rgba(255,255,255,0.06);
-        color: #e2e8f0; font-size: 14px; font-weight: 600;
-        cursor: pointer; transition: all 0.15s; text-align: center;
-    }
-    .modal-btn:hover { background: rgba(255,255,255,0.12); }
-    .modal-btn:active { transform: scale(0.98); }
-    .modal-btn-cancel {
-        width: 100%; padding: 11px; border-radius: 12px;
-        border: none; background: rgba(255,255,255,0.03);
-        color: #475569; font-size: 13px; cursor: pointer; margin-top: 12px;
-    }
-    .modal-btn-cancel:hover { color: #94a3b8; }
-    .player-btn {
-        padding: 12px 8px; border-radius: 12px;
-        border: 1px solid rgba(255,255,255,0.08);
-        background: rgba(255,255,255,0.05);
-        color: #e2e8f0; font-size: 12px; font-weight: 600;
-        cursor: pointer; transition: all 0.15s; width: 100%;
-    }
-    .player-btn:hover { background: rgba(167,139,250,0.2); border-color: #a78bfa; }
-    .sheet-slide {
-        position: fixed; inset: 0;
-        background: rgba(5,8,16,0.88);
-        z-index: 50; display: flex; align-items: flex-end;
-        backdrop-filter: blur(6px);
-    }
-    .sheet-content {
-        background: linear-gradient(135deg, #0d1b35, #070c18);
-        width: 100%; border-radius: 24px 24px 0 0;
-        padding: 24px; max-height: 80vh; overflow-y: auto;
-        border-top: 1px solid rgba(255,255,255,0.1);
-    }
-
-    /* ── MOBILE PORTRAIT ── */
+    /* ── Mobile portrait ── */
     @media (max-width: 768px) and (orientation: portrait) {
-        body { overflow: hidden !important; }
-
-        .app-container {
-            height: 100dvh !important;
-            min-height: unset !important;
-            overflow: hidden !important;
-            padding: 8px 12px 70px !important;
-            gap: 6px !important;
-        }
-
-        header {
-            flex-wrap: nowrap !important;
-            gap: 6px !important;
-            flex-shrink: 0 !important;
-        }
-        header > div:first-child { display: none !important; }
-        header button { display: none !important; }
-        header > div:nth-child(2) {
-            width: 100% !important;
-            justify-content: center !important;
-        }
-        header > div:nth-child(2) span {
-            font-size: 12px !important;
-            white-space: nowrap !important;
-            overflow: hidden !important;
-            text-overflow: ellipsis !important;
-            max-width: 70px !important;
-        }
-
-        main {
-            flex: 1 !important;
-            flex-direction: column !important;
-            align-items: stretch !important;
-            gap: 6px !important;
-            overflow: hidden !important;
-            min-height: 0 !important;
-        }
-
-        .team-card {
-            flex: 1 !important;
-            min-height: 0 !important;
-            padding: 10px 14px !important;
-            gap: 6px !important;
-        }
-        .team-card .score-inner {
-            flex: 1 !important;
-            padding: 6px !important;
-        }
-        .team-score { font-size: 52px !important; }
-        .team-name { font-size: 14px !important; }
-        .team-icon {
-            width: 36px !important;
-            height: 36px !important;
-            font-size: 18px !important;
-        }
-
-        .btn-plus {
-            width: 100% !important;
-            height: 40px !important;
-            border-radius: 12px !important;
-            font-size: 18px !important;
-            flex-shrink: 0 !important;
-        }
-
-        #center-panel {
-            flex-direction: column !important;
-            width: 100% !important;
-            align-items: center !important;
-            gap: 6px !important;
-            flex-shrink: 0 !important;
-        }
-        .center-panel {
-            flex-direction: row !important;
-            justify-content: center !important;
-            align-items: center !important;
-            gap: 12px !important;
-            flex-shrink: 0 !important;
-            width: 100% !important;
-        }
-        .manche-box { padding: 4px 12px !important; }
-        .manche-box p:first-child { font-size: 8px !important; }
-        .manche-box p:last-child { font-size: 18px !important; }
-        .service-ball {
-            width: 42px !important;
-            height: 42px !important;
-            font-size: 20px !important;
-        }
-
-        .action-bar {
-            position: fixed !important;
-            bottom: 0 !important;
-            left: 0 !important;
-            right: 0 !important;
-            border-radius: 0 !important;
-            z-index: 40 !important;
-        }
+        .app-container { padding: var(--space-2) var(--space-3) 84px; gap: var(--space-2); }
+        .match-top .logo, .match-top .end-wrap { display: none; }
+        .match-top { justify-content: center; }
+        .sets-board { width: 100%; justify-content: center; padding: 6px var(--space-4); gap: var(--space-3); }
+        .sets-board .team { font-size: 12px; max-width: 90px; }
+        .sets-board .sets { font-size: 24px; }
+        main.court { flex-direction: column; gap: var(--space-2); }
+        .score-panel { padding: var(--space-3) var(--space-4); gap: var(--space-2); }
+        .team-name { font-size: 18px; }
+        .team-score { font-size: clamp(56px, 13vh, 140px); }
+        .btn-point { padding: var(--space-3); font-size: 18px; }
+        .center-panel { width: 100%; flex-direction: row; gap: var(--space-2); }
+        .center-panel .info-box { flex: 1; padding: 6px var(--space-3); display: flex; align-items: center; justify-content: center; gap: var(--space-3); }
+        .manche-num { font-size: 28px; }
+        .service-row { margin: 0; }
+        .service-row .arrow { display: none; }
+        .action-bar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 40; border-radius: 0; border-width: 1px 0 0; justify-content: space-around; }
+        .btn-action { padding: var(--space-1) var(--space-2); }
     }
 
-    /* ── MOBILE LANDSCAPE ── */
-    @media (max-width: 1100px) and (orientation: landscape) {
-        body {
-            overflow: hidden !important;
-            height: 100dvh !important;
-        }
-
-        .app-container {
-            height: 100dvh !important;
-            min-height: unset !important;
-            overflow: hidden !important;
-            padding: 6px 12px !important;
-            gap: 4px !important;
-            display: flex !important;
-            flex-direction: column !important;
-            justify-content: space-between !important;
-        }
-
-        header {
-            height: 36px !important;
-            flex-shrink: 0 !important;
-            padding: 0 !important;
-            display: flex !important;
-            align-items: center !important;
-            justify-content: center !important;
-        }
-        header > div:first-child { display: none !important; }
-        header button { display: none !important; }
-        header > div:nth-child(2) {
-            width: 100% !important;
-            justify-content: center !important;
-            display: flex !important;
-        }
-
-        main {
-            flex: 1 !important;
-            min-height: 0 !important;
-            display: flex !important;
-            flex-direction: row !important;
-            align-items: stretch !important;
-            gap: 8px !important;
-            overflow: hidden !important;
-        }
-
-        .team-card {
-            flex: 1 !important;
-            flex-direction: column !important;
-            padding: 8px !important;
-            gap: 6px !important;
-            height: auto !important;
-        }
-        .team-card .score-inner {
-            flex: 1 !important;
-            padding: 6px !important;
-        }
-        .team-score { font-size: 50px !important; }
-        .team-name { font-size: 12px !important; }
-        .team-icon {
-            width: 30px !important;
-            height: 30px !important;
-            font-size: 14px !important;
-        }
-        .btn-plus {
-            width: 100% !important;
-            height: 34px !important;
-            border-radius: 10px !important;
-            font-size: 14px !important;
-        }
-
-        #center-panel {
-            flex-direction: column !important;
-            width: 120px !important;
-            flex-shrink: 0 !important;
-            gap: 6px !important;
-            justify-content: center !important;
-        }
-        .manche-box { padding: 4px 10px !important; }
-        .manche-box p:first-child { font-size: 8px !important; }
-        .manche-box p:last-child { font-size: 20px !important; }
-        .service-ball {
-            width: 44px !important;
-            height: 44px !important;
-            font-size: 20px !important;
-        }
-
-        .action-bar {
-            flex-shrink: 0 !important;
-            position: relative !important;
-            bottom: unset !important;
-            border-radius: 10px !important;
-            padding: 5px 10px !important;
-        }
-        .btn-action {
-            font-size: 10px !important;
-            gap: 2px !important;
-            padding: 2px 6px !important;
-        }
-        .btn-action svg {
-            width: 16px !important;
-            height: 16px !important;
-        }
-        .action-divider { height: 18px !important; }
+    /* ── Mobile paysage ── */
+    @media (max-height: 560px) and (orientation: landscape) {
+        .app-container { padding: 6px var(--space-3); gap: 6px; }
+        .match-top .logo, .match-top .end-wrap { display: none; }
+        .match-top { justify-content: center; }
+        .sets-board { padding: 2px var(--space-4); }
+        .sets-board .sets { font-size: 22px; }
+        main.court { gap: var(--space-2); }
+        .score-panel { padding: var(--space-2) var(--space-3); gap: 4px; }
+        .team-name { font-size: 15px; }
+        .serve-pill { padding: 2px 8px; font-size: 10px; }
+        .team-score { font-size: clamp(48px, 24vh, 130px); }
+        .btn-point { padding: 8px; font-size: 16px; }
+        .center-panel { width: 120px; gap: var(--space-2); }
+        .info-box { padding: var(--space-2); }
+        .manche-num { font-size: 36px; }
+        .action-bar { padding: 2px var(--space-1); }
+        .btn-action { padding: 2px var(--space-3); font-size: 10px; gap: 2px; }
+        .btn-action svg { width: 18px; height: 18px; }
     }
 </style>
 
-<div class="arena-bg"></div>
-<div class="arena-overlay"></div>
+{# Compte joueur du club de ce match : consultation seule (la saisie est aussi refusée côté serveur) #}
+{% set viewerMembership = app.user ? app.user.membership : null %}
+{% set readOnly = game.club and viewerMembership and viewerMembership.club.id == game.club.id and not viewerMembership.canManage %}
 
 <div class="app-container">
 
-    {# ── HEADER ── #}
-    <header style="display: flex; align-items: center; justify-content: space-between;">
-        <div style="display: flex; align-items: center; gap: 10px;">
-            <div style="width: 38px; height: 38px; background: radial-gradient(circle, #f87171, #dc2626); border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 20px; box-shadow: 0 0 15px rgba(248,113,113,0.5);">🏐</div>
-            <span style="font-size: 20px; font-weight: 900; letter-spacing: -0.5px;">My<span style="color: #60a5fa;">Volley</span></span>
+    {# ── BARRE DU HAUT ── #}
+    <header class="match-top">
+        <div class="logo">
+            <span class="logo-mark">MV</span>
+            <span class="logo-word">MY<span>VOLLEY</span></span>
         </div>
-        <div style="display: flex; align-items: center; gap: 12px;">
-            <span style="font-size: 16px; font-weight: 700; color: #fca5a5;">{{ team1.name }}</span>
-            <div style="display: flex; align-items: center; gap: 10px;">
-                <span style="font-size: 28px; font-weight: 900; color: #f87171;" id="sets-team1">{{ setsTeam1 }}</span>
-                <span style="font-size: 18px; color: #334155;">—</span>
-                <span style="font-size: 28px; font-weight: 900; color: #60a5fa;" id="sets-team2">{{ setsTeam2 }}</span>
-            </div>
-            <span style="font-size: 16px; font-weight: 700; color: #93c5fd;">{{ team2.name }}</span>
+        <div class="sets-board">
+            <span class="team" style="color: var(--home-text);">{{ team1.name }}</span>
+            <span class="sets">
+                <span style="color: var(--home);" id="sets-team1">{{ setsTeam1 }}</span>
+                <span style="color: var(--text-muted);">–</span>
+                <span style="color: var(--away);" id="sets-team2">{{ setsTeam2 }}</span>
+            </span>
+            <span class="team" style="color: var(--away-text);">{{ team2.name }}</span>
         </div>
-        <button onclick="endMatch()" style="padding: 9px 16px; border-radius: 10px; background: linear-gradient(135deg, #dc2626, #991b1b); border: none; color: white; font-size: 12px; font-weight: 700; cursor: pointer; box-shadow: 0 0 15px rgba(220,38,38,0.4);">
-            🏁 Terminer
-        </button>
+        <div class="end-wrap">
+            {% if not readOnly %}
+            <button onclick="endMatch()" class="btn btn-danger btn-small"><svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.6" stroke="currentColor" width="16" height="16" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M3 3v1.5M3 21v-6m0 0 2.77-.693a9 9 0 0 1 6.208.682l.108.054a9 9 0 0 0 6.086.71l3.114-.732a48.524 48.524 0 0 1-.005-10.499l-3.11.732a9 9 0 0 1-6.085-.711l-.108-.054a9 9 0 0 0-6.208-.682L3 4.5M3 15V4.5" /></svg> Terminer</button>
+            {% endif %}
+        </div>
     </header>
 
-    {# ── ZONE DE JEU ── #}
-    <main style="flex: 1; display: flex; align-items: center; gap: 14px; overflow: hidden;">
-
-        {# Équipe 1 #}
-        <div class="team-card team1" style="height: 80%;">
-            <div class="card-header">
-                <div class="team-icon">🏐</div>
-                <div class="card-header-text">
+    {# ── TERRAIN ── #}
+    <main class="court">
+        <section class="score-panel home" id="panel-team1">
+            <div class="panel-head">
+                <div>
+                    <p class="label-caps panel-side">Domicile</p>
                     <p class="team-name">{{ team1.name }}</p>
-                    <div class="team-underline"></div>
                 </div>
+                <span class="serve-pill">Service</span>
             </div>
-            <div class="score-inner">
-                <p class="team-score" id="score-team1">{{ currentManche.scoreTeam1 }}</p>
-            </div>
-            <button class="btn-plus" onclick="openModal(1)">+1</button>
-        </div>
+            <p class="team-score" id="score-team1">{{ currentManche.scoreTeam1 }}</p>
+            {% if not readOnly %}<button class="btn-point" onclick="openModal(1)"><svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.6" stroke="currentColor" width="22" height="22" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15" /></svg> Point</button>{% endif %}
+        </section>
 
         {# Centre #}
-        <div id="center-panel" style="display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; flex-shrink: 0; width: 180px;">
-            <div style="background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.12); border-radius: 16px; padding: 8px 20px; text-align: center;">
-                <p style="font-size: 10px; text-transform: uppercase; letter-spacing: 0.15em; color: #ffffff; margin-bottom: 2px;">Manche</p>
-                <p style="font-size: 36px; font-weight: 900; color: #e2e8f0;" id="manche-number">{{ currentManche.number }}</p>
+        <div id="center-panel" class="center-panel">
+            <div class="info-box">
+                <p class="label-caps">Manche</p>
+                <p class="manche-num" id="manche-number">{{ currentManche.number }}</p>
             </div>
-            <div style="display: flex; align-items: center; gap: 12px;">
-                <span id="arrow-left" style="font-size: 20px; color: #f87171; opacity: 0; transition: opacity 0.3s;">◀</span>
-                <div class="service-ball" id="service-ball">🏐</div>
-                <span id="arrow-right" style="font-size: 20px; color: #60a5fa; opacity: 0; transition: opacity 0.3s;">▶</span>
-            </div>
-            <div style="text-align: center;">
-                <p style="font-size: 10px; color: #ffffff; text-transform: uppercase; letter-spacing: 0.1em;">Service</p>
-                <p style="font-size: 13px; font-weight: 700; margin-top: 4px;" id="service-label">—</p>
-            </div>
-        </div>
-
-        {# Équipe 2 #}
-        <div class="team-card team2" style="height: 80%;">
-            <div class="card-header" style="flex-direction: row-reverse; text-align: right;">
-                <div class="team-icon">🏐</div>
-                <div class="card-header-text" style="text-align: right;">
-                    <p class="team-name">{{ team2.name }}</p>
-                    <div class="team-underline" style="margin-left: auto; margin-right: 0;"></div>
+            <div class="info-box">
+                <p class="label-caps">Service</p>
+                <div class="service-row">
+                    <span class="arrow" id="arrow-left">◀</span>
+                    <span class="service-ball" id="service-ball"></span>
+                    <span class="arrow" id="arrow-right">▶</span>
                 </div>
+                <p class="service-label" id="service-label">—</p>
             </div>
-            <div class="score-inner">
-                <p class="team-score" id="score-team2">{{ currentManche.scoreTeam2 }}</p>
-            </div>
-            <button class="btn-plus" onclick="openModal(2)">+1</button>
         </div>
 
+        <section class="score-panel away" id="panel-team2">
+            <div class="panel-head">
+                <div>
+                    <p class="label-caps panel-side">Extérieur</p>
+                    <p class="team-name">{{ team2.name }}</p>
+                </div>
+                <span class="serve-pill">Service</span>
+            </div>
+            <p class="team-score" id="score-team2">{{ currentManche.scoreTeam2 }}</p>
+            {% if not readOnly %}<button class="btn-point" onclick="openModal(2)"><svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.6" stroke="currentColor" width="22" height="22" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15" /></svg> Point</button>{% endif %}
+        </section>
     </main>
 
     {# ── BARRE D'ACTIONS ── #}
-    <div class="action-bar">
-        <button class="btn-action" onclick="rollback()">
-            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" width="22" height="22"><path stroke-linecap="round" stroke-linejoin="round" d="M9 15 3 9m0 0 6-6M3 9h12a6 6 0 0 1 0 12h-3" /></svg>
-            Annuler
-        </button>
-        <div class="action-divider"></div>
-        <button class="btn-action" onclick="openSubstitution()">
-            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" width="22" height="22"><path stroke-linecap="round" stroke-linejoin="round" d="M7.5 21 3 16.5m0 0L7.5 12M3 16.5h13.5m0-13.5L21 7.5m0 0L16.5 12M21 7.5H7.5" /></svg>
-            Remplacer
-        </button>
-        <div class="action-divider"></div>
-        <button class="btn-action" onclick="openPositions()">
-            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" width="22" height="22"><path stroke-linecap="round" stroke-linejoin="round" d="M3.75 6A2.25 2.25 0 0 1 6 3.75h2.25A2.25 2.25 0 0 1 10.5 6v2.25a2.25 2.25 0 0 1-2.25 2.25H6a2.25 2.25 0 0 1-2.25-2.25V6ZM3.75 15.75A2.25 2.25 0 0 1 6 13.5h2.25a2.25 2.25 0 0 1 2.25 2.25V18a2.25 2.25 0 0 1-2.25 2.25H6A2.25 2.25 0 0 1 3.75 18v-2.25ZM13.5 6a2.25 2.25 0 0 1 2.25-2.25H18A2.25 2.25 0 0 1 20.25 6v2.25A2.25 2.25 0 0 1 18 10.5h-2.25a2.25 2.25 0 0 1-2.25-2.25V6ZM13.5 15.75a2.25 2.25 0 0 1 2.25-2.25H18a2.25 2.25 0 0 1 2.25 2.25V18A2.25 2.25 0 0 1 18 20.25h-2.25A2.25 2.25 0 0 1 13.5 18v-2.25Z" /></svg>
-            Positions
-        </button>
-        <div class="action-divider"></div>
-        <button class="btn-action" onclick="openStats()">
-            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" width="22" height="22"><path stroke-linecap="round" stroke-linejoin="round" d="M3 13.125C3 12.504 3.504 12 4.125 12h2.25c.621 0 1.125.504 1.125 1.125v6.75C7.5 20.496 6.996 21 6.375 21h-2.25A1.125 1.125 0 0 1 3 19.875v-6.75ZM9.75 8.625c0-.621.504-1.125 1.125-1.125h2.25c.621 0 1.125.504 1.125 1.125v11.25c0 .621-.504 1.125-1.125 1.125h-2.25a1.125 1.125 0 0 1-1.125-1.125V8.625ZM16.5 4.125c0-.621.504-1.125 1.125-1.125h2.25C20.496 3 21 3.504 21 4.125v15.75c0 .621-.504 1.125-1.125 1.125h-2.25a1.125 1.125 0 0 1-1.125-1.125V4.125Z" /></svg>
-            Stats
-        </button>
-        <div class="action-divider"></div>
-        <button class="btn-action" onclick="openMenu()">
-            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" width="22" height="22"><path stroke-linecap="round" stroke-linejoin="round" d="M3.75 6.75h16.5M3.75 12h16.5m-16.5 5.25h16.5" /></svg>
-            Menu
-        </button>
-    </div>
+    <nav class="action-bar">
+        {% if readOnly %}
+        <span class="btn-action read-only" title="Compte joueur : consultation seule"><svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.6" stroke="currentColor" width="22" height="22" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M2.036 12.322a1.012 1.012 0 0 1 0-.639C3.423 7.51 7.36 4.5 12 4.5c4.638 0 8.573 3.007 9.963 7.178.07.207.07.431 0 .639C20.577 16.49 16.64 19.5 12 19.5c-4.638 0-8.573-3.007-9.963-7.178ZM15 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z" /></svg>Consultation</span>
+        {% else %}
+        <button class="btn-action" onclick="rollback()"><svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.6" stroke="currentColor" width="22" height="22" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M9 15 3 9m0 0 6-6M3 9h12a6 6 0 0 1 0 12h-3" /></svg>Annuler</button>
+        <button class="btn-action" onclick="openSubstitution()"><svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.6" stroke="currentColor" width="22" height="22" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M7.5 21 3 16.5m0 0L7.5 12M3 16.5h13.5m0-13.5L21 7.5m0 0L16.5 12M21 7.5H7.5" /></svg>Remplacer</button>
+        {% endif %}
+        <button class="btn-action" onclick="openPositions()"><svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.6" stroke="currentColor" width="22" height="22" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M3.75 6A2.25 2.25 0 0 1 6 3.75h2.25A2.25 2.25 0 0 1 10.5 6v2.25a2.25 2.25 0 0 1-2.25 2.25H6a2.25 2.25 0 0 1-2.25-2.25V6ZM3.75 15.75A2.25 2.25 0 0 1 6 13.5h2.25a2.25 2.25 0 0 1 2.25 2.25V18a2.25 2.25 0 0 1-2.25 2.25H6A2.25 2.25 0 0 1 3.75 18v-2.25ZM13.5 6a2.25 2.25 0 0 1 2.25-2.25H18A2.25 2.25 0 0 1 20.25 6v2.25A2.25 2.25 0 0 1 18 10.5h-2.25a2.25 2.25 0 0 1-2.25-2.25V6ZM13.5 15.75a2.25 2.25 0 0 1 2.25-2.25H18a2.25 2.25 0 0 1 2.25 2.25V18A2.25 2.25 0 0 1 18 20.25h-2.25A2.25 2.25 0 0 1 13.5 18v-2.25Z" /></svg>Positions</button>
+        <button class="btn-action" onclick="openStats()"><svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.6" stroke="currentColor" width="22" height="22" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M3 13.125C3 12.504 3.504 12 4.125 12h2.25c.621 0 1.125.504 1.125 1.125v6.75C7.5 20.496 6.996 21 6.375 21h-2.25A1.125 1.125 0 0 1 3 19.875v-6.75ZM9.75 8.625c0-.621.504-1.125 1.125-1.125h2.25c.621 0 1.125.504 1.125 1.125v11.25c0 .621-.504 1.125-1.125 1.125h-2.25a1.125 1.125 0 0 1-1.125-1.125V8.625ZM16.5 4.125c0-.621.504-1.125 1.125-1.125h2.25C20.496 3 21 3.504 21 4.125v15.75c0 .621-.504 1.125-1.125 1.125h-2.25a1.125 1.125 0 0 1-1.125-1.125V4.125Z" /></svg>Stats</button>
+        <button class="btn-action" onclick="openMenu()"><svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.6" stroke="currentColor" width="22" height="22" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M3.75 6.75h16.5M3.75 12h16.5m-16.5 5.25h16.5" /></svg>Menu</button>
+    </nav>
 
 </div>
 
-
 {# ── MODAL SERVICE ── #}
-<div id="modal-service" class="modal-backdrop {{ game.serviceTeam ? 'hidden' : '' }}">
+<div id="modal-service" class="modal-backdrop {{ game.serviceTeam or readOnly ? 'hidden' : '' }}">
     <div class="modal-card">
-        <h2 style="font-size: 17px; font-weight: 700; text-align: center; margin-bottom: 6px;">Qui commence le service ?</h2>
-        <p style="font-size: 13px; color: #64748b; text-align: center; margin-bottom: 20px;">Sélectionne l'équipe qui sert en premier</p>
+        <h2 class="modal-title">Qui commence le service ?</h2>
+        <p class="muted" style="text-align: center; margin-bottom: 20px;">Sélectionne l'équipe qui sert en premier</p>
         <div style="display: flex; flex-direction: column; gap: 10px;">
-            <button class="modal-btn" style="color: #f87171; border-color: rgba(248,113,113,0.3);" onclick="setService({{ team1.id }})">🏐 {{ team1.name }}</button>
-            <button class="modal-btn" style="color: #60a5fa; border-color: rgba(96,165,250,0.3);" onclick="setService({{ team2.id }})">🏐 {{ team2.name }}</button>
+            <button class="modal-btn" style="color: #FF4D5E; border-color: rgba(255,77,94,0.3);" onclick="setService({{ team1.id }})">🏐 {{ team1.name }}</button>
+            <button class="modal-btn" style="color: #4C8DFF; border-color: rgba(76,141,255,0.3);" onclick="setService({{ team2.id }})">🏐 {{ team2.name }}</button>
         </div>
     </div>
 </div>
@@ -597,25 +265,34 @@
 
 {# ── MODAL POINT ── #}
 <div id="modal-point" class="modal-backdrop hidden">
-    <div class="modal-card">
-        <h2 style="font-size: 17px; font-weight: 700; text-align: center; margin-bottom: 20px;" id="modal-title">Type de point</h2>
+    <div class="modal-card wide">
+        <p class="label-caps" id="modal-team-label" style="text-align: center; margin-bottom: var(--space-1);">Point</p>
+        <h2 class="modal-title" id="modal-title">Type de point</h2>
 
         {# Étape 1 : type de point #}
         <div id="step-type">
-            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px;">
-                <button class="modal-btn" onclick="selectType('ace')">🎯 Ace</button>
-                <button class="modal-btn" onclick="selectType('attack')">⚡ Attaque</button>
-                <button class="modal-btn" onclick="selectType('block')">🛡️ Block</button>
-                <button class="modal-btn" onclick="selectType('fault')">❌ Faute</button>
-                <button class="modal-btn" onclick="selectType('fault_service')">🏐 Faute service</button>
-                <button class="modal-btn" onclick="selectType('fault_attack')">💥 Faute attaque</button>
+            <div class="point-group">
+                <p class="label-caps">Point gagnant</p>
+                <div class="point-grid">
+                    <button class="point-tile gain" onclick="selectType('ace')"><span class="dot"></span><strong>Ace</strong><small>Service direct gagnant</small></button>
+                    <button class="point-tile gain" onclick="selectType('attack')"><span class="dot"></span><strong>Attaque</strong><small>Smash ou feinte gagnante</small></button>
+                    <button class="point-tile gain" onclick="selectType('block')"><span class="dot"></span><strong>Block</strong><small>Contre gagnant au filet</small></button>
+                </div>
+            </div>
+            <div class="point-group">
+                <p class="label-caps">Faute adverse</p>
+                <div class="point-grid">
+                    <button class="point-tile fault" onclick="selectType('fault')"><span class="dot"></span><strong>Faute</strong><small>Filet, pied, double touche…</small></button>
+                    <button class="point-tile fault" onclick="selectType('fault_service')"><span class="dot"></span><strong>Faute de service</strong><small>Service dehors ou dans le filet</small></button>
+                    <button class="point-tile fault" onclick="selectType('fault_attack')"><span class="dot"></span><strong>Faute d'attaque</strong><small>Attaque dehors ou dans le filet</small></button>
+                </div>
             </div>
         </div>
 
         {# Étape 2 : joueur #}
         <div id="step-player" class="hidden">
-            <p style="font-size: 13px; color: #64748b; text-align: center; margin-bottom: 12px;" id="step-player-label">Qui a marqué ?</p>
-            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px;" id="players-list"></div>
+            <p class="muted" style="text-align: center; margin-bottom: var(--space-3);" id="step-player-label">Qui a marqué ?</p>
+            <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: var(--space-2);" id="players-list"></div>
         </div>
 
         <button class="modal-btn-cancel" onclick="closeModal()">Annuler</button>
@@ -626,10 +303,10 @@
 {# ── MODAL REMPLACEMENT / CHANGEMENT POSITION ── #}
 <div id="modal-substitution" class="modal-backdrop hidden">
     <div class="modal-card">
-        <h2 style="font-size: 17px; font-weight: 700; text-align: center; margin-bottom: 20px;" id="sub-title">Action joueur</h2>
+        <h2 class="modal-title" id="sub-title">Action joueur</h2>
 
         <div id="sub-step-action">
-            <p style="font-size: 13px; color: #64748b; text-align: center; margin-bottom: 12px;">Que veux-tu faire ?</p>
+            <p class="muted" style="text-align: center; margin-bottom: 12px;">Que veux-tu faire ?</p>
             <div style="display: flex; flex-direction: column; gap: 10px;">
                 <button class="modal-btn" onclick="subChooseAction('substitution')">🔄 Remplacement</button>
                 <button class="modal-btn" onclick="subChooseAction('position')">📍 Changement de position</button>
@@ -637,33 +314,33 @@
         </div>
 
         <div id="sub-step-team" class="hidden">
-            <p style="font-size: 13px; color: #64748b; text-align: center; margin-bottom: 12px;">Quelle équipe ?</p>
+            <p class="muted" style="text-align: center; margin-bottom: 12px;">Quelle équipe ?</p>
             <div style="display: flex; flex-direction: column; gap: 10px;">
-                <button class="modal-btn" style="color: #f87171;" onclick="subSelectTeam(1)">{{ team1.name }}</button>
-                <button class="modal-btn" style="color: #60a5fa;" onclick="subSelectTeam(2)">{{ team2.name }}</button>
+                <button class="modal-btn" style="color: #FF4D5E;" onclick="subSelectTeam(1)">{{ team1.name }}</button>
+                <button class="modal-btn" style="color: #4C8DFF;" onclick="subSelectTeam(2)">{{ team2.name }}</button>
             </div>
         </div>
 
         <div id="sub-step-out" class="hidden">
-            <p style="font-size: 13px; color: #64748b; text-align: center; margin-bottom: 12px;">Joueur qui sort ?</p>
+            <p class="muted" style="text-align: center; margin-bottom: 12px;">Joueur qui sort ?</p>
             <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px;" id="sub-players-out"></div>
         </div>
 
         <div id="sub-step-in" class="hidden">
-            <p style="font-size: 13px; color: #64748b; text-align: center; margin-bottom: 12px;">Joueur qui entre ?</p>
+            <p class="muted" style="text-align: center; margin-bottom: 12px;">Joueur qui entre ?</p>
             <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px;" id="sub-players-in"></div>
         </div>
 
         <div id="pos-step-team" class="hidden">
-            <p style="font-size: 13px; color: #64748b; text-align: center; margin-bottom: 12px;">Quelle équipe ?</p>
+            <p class="muted" style="text-align: center; margin-bottom: 12px;">Quelle équipe ?</p>
             <div style="display: flex; flex-direction: column; gap: 10px;">
-                <button class="modal-btn" style="color: #f87171;" onclick="posSelectTeam(1)">{{ team1.name }}</button>
-                <button class="modal-btn" style="color: #60a5fa;" onclick="posSelectTeam(2)">{{ team2.name }}</button>
+                <button class="modal-btn" style="color: #FF4D5E;" onclick="posSelectTeam(1)">{{ team1.name }}</button>
+                <button class="modal-btn" style="color: #4C8DFF;" onclick="posSelectTeam(2)">{{ team2.name }}</button>
             </div>
         </div>
 
         <div id="pos-step-players" class="hidden">
-            <p style="font-size: 13px; color: #64748b; text-align: center; margin-bottom: 4px;" id="pos-instruction">Sélectionne le 1er joueur</p>
+            <p class="muted" style="text-align: center; margin-bottom: 4px;" id="pos-instruction">Sélectionne le 1er joueur</p>
             <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 8px;" id="pos-players-list"></div>
         </div>
 
@@ -675,11 +352,12 @@
 {# ── LAYER STATS ── #}
 <div id="layer-stats" class="sheet-slide hidden">
     <div class="sheet-content">
+        <div class="sheet-grab"></div>
         <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">
-            <h2 style="font-size: 17px; font-weight: 700;">Statistiques</h2>
-            <button onclick="closeStats()" style="background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.15); border-radius: 50%; width: 36px; height: 36px; display: flex; align-items: center; justify-content: center; color: #94a3b8; font-size: 20px; cursor: pointer; flex-shrink: 0;">×</button>
+            <h2 class="modal-title" style="margin: 0; text-align: left;">Statistiques</h2>
+            <button onclick="closeStats()" class="icon-btn" aria-label="Fermer"><svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.6" stroke="currentColor" width="18" height="18" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18 18 6M6 6l12 12" /></svg></button>
         </div>
-        <div id="stats-content"><p style="color: #475569; text-align: center; padding: 32px 0;">Chargement...</p></div>
+        <div id="stats-content"><p style="color: #5B6B88; text-align: center; padding: 32px 0;">Chargement...</p></div>
     </div>
 </div>
 
@@ -687,9 +365,10 @@
 {# ── MODAL POSITIONS ── #}
 <div id="modal-positions" class="sheet-slide hidden">
     <div class="sheet-content" style="max-height: 95vh;">
+        <div class="sheet-grab"></div>
         <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px;">
-            <h2 style="font-size: 17px; font-weight: 700;">Positions</h2>
-            <button onclick="closePositions()" style="background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.15); border-radius: 50%; width: 36px; height: 36px; display: flex; align-items: center; justify-content: center; color: #94a3b8; font-size: 20px; cursor: pointer; flex-shrink: 0;">×</button>
+            <h2 class="modal-title" style="margin: 0; text-align: left;">Positions</h2>
+            <button onclick="closePositions()" class="icon-btn" aria-label="Fermer"><svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.6" stroke="currentColor" width="18" height="18" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18 18 6M6 6l12 12" /></svg></button>
         </div>
         <div id="terrain-container" style="position: relative; width: 100%; max-width: 560px; margin: 0 auto;">
             <svg viewBox="0 0 560 320" xmlns="http://www.w3.org/2000/svg" style="width: 100%; border-radius: 12px;">
@@ -706,15 +385,15 @@
         {# Bancs : chaque équipe sous sa moitié de terrain #}
         <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px; width: 100%; max-width: 560px; margin: 12px auto 0;">
             <div>
-                <p style="font-size: 11px; font-weight: 700; color: #f87171; text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 6px;">Banc · {{ team1.name }}</p>
+                <p style="font-size: 11px; font-weight: 700; color: #FF4D5E; text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 6px;">Banc · {{ team1.name }}</p>
                 <div id="bench-team1" style="display: flex; flex-wrap: wrap; gap: 6px; min-height: 44px; padding: 6px; border-radius: 12px; background: rgba(255,255,255,0.03); border: 1px dashed rgba(255,255,255,0.1);"></div>
             </div>
             <div>
-                <p style="font-size: 11px; font-weight: 700; color: #60a5fa; text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 6px; text-align: right;">Banc · {{ team2.name }}</p>
+                <p style="font-size: 11px; font-weight: 700; color: #4C8DFF; text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 6px; text-align: right;">Banc · {{ team2.name }}</p>
                 <div id="bench-team2" style="display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px; min-height: 44px; padding: 6px; border-radius: 12px; background: rgba(255,255,255,0.03); border: 1px dashed rgba(255,255,255,0.1);"></div>
             </div>
         </div>
-        <p style="font-size: 12px; color: #64748b; text-align: center; margin-top: 10px;">Glisse un joueur sur un autre poste pour les échanger, ou sur un remplaçant (et inversement) pour le faire sortir. Tu peux aussi toucher deux joueurs l'un après l'autre.</p>
+        <p style="font-size: 12px; color: #5B6B88; text-align: center; margin-top: 10px;">Glisse un joueur sur un autre poste pour les échanger, ou sur un remplaçant (et inversement) pour le faire sortir. Tu peux aussi toucher deux joueurs l'un après l'autre.</p>
     </div>
 </div>
 
@@ -723,24 +402,24 @@
 <div id="modal-end-game" class="modal-backdrop hidden">
     <div class="modal-card" style="text-align: center;">
         <div style="font-size: 48px; margin-bottom: 12px;">🏆</div>
-        <h2 style="font-size: 22px; font-weight: 900; margin-bottom: 4px; color: #fbbf24;" id="end-winner-name">Équipe</h2>
-        <p style="font-size: 13px; color: #64748b; margin-bottom: 20px;">remporte le match !</p>
+        <h2 style="font-size: 22px; font-weight: 900; margin-bottom: 4px; color: #D7FF3A;" id="end-winner-name">Équipe</h2>
+        <p style="font-size: 13px; color: #5B6B88; margin-bottom: 20px;">remporte le match !</p>
         <div style="display: flex; justify-content: center; gap: 24px; margin-bottom: 24px;">
-            <div><p style="font-size: 10px; color: #64748b; margin-bottom: 4px;">{{ team1.name }}</p><p style="font-size: 36px; font-weight: 900; color: #f87171;" id="end-sets-team1">0</p></div>
-            <div style="display: flex; align-items: center; color: #334155; font-size: 24px;">—</div>
-            <div><p style="font-size: 10px; color: #64748b; margin-bottom: 4px;">{{ team2.name }}</p><p style="font-size: 36px; font-weight: 900; color: #60a5fa;" id="end-sets-team2">0</p></div>
+            <div><p style="font-size: 10px; color: #5B6B88; margin-bottom: 4px;">{{ team1.name }}</p><p style="font-size: 36px; font-weight: 900; color: #FF4D5E;" id="end-sets-team1">0</p></div>
+            <div style="display: flex; align-items: center; color: #2E3B5A; font-size: 24px;">—</div>
+            <div><p style="font-size: 10px; color: #5B6B88; margin-bottom: 4px;">{{ team2.name }}</p><p style="font-size: 36px; font-weight: 900; color: #4C8DFF;" id="end-sets-team2">0</p></div>
         </div>
         <div style="display: flex; flex-direction: column; gap: 8px;">
-            <label style="display: flex; align-items: center; gap: 8px; padding: 10px 14px; border-radius: 12px; background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.08); cursor: pointer; font-size: 13px; color: #e2e8f0;">
+            <label style="display: flex; align-items: center; gap: 8px; padding: 10px 14px; border-radius: 12px; background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.08); cursor: pointer; font-size: 13px; color: #F1F5F9;">
                 <input type="checkbox" id="pdf-spoil-end" checked style="width: 16px; height: 16px; cursor: pointer;">
                 Inclure les fautes nominatives
             </label>
-            <a id="pdf-link-end" href="/game/{{ game.id }}/pdf?spoil=1" target="_blank" style="display: block; padding: 14px; border-radius: 14px; background: rgba(167,139,250,0.15); border: 1px solid rgba(167,139,250,0.3); color: #a78bfa; font-size: 14px; font-weight: 600; text-decoration: none; text-align: center;">📄 Télécharger la feuille de match</a>
-            <button onclick="continueMatch()" style="padding: 14px; border-radius: 14px; background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.1); color: #e2e8f0; font-size: 14px; font-weight: 600; cursor: pointer;">➕ Ajouter un set</button>
+            <a id="pdf-link-end" href="/game/{{ game.id }}/pdf?spoil=1" target="_blank" class="modal-btn info">📄 Télécharger la feuille de match</a>
+            {% if not readOnly %}<button class="modal-btn" onclick="continueMatch()">➕ Ajouter un set</button>{% endif %}
             {% if game.club %}
-                <a href="{{ path('app_club') }}" style="display: block; padding: 11px; border-radius: 12px; background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.06); color: #64748b; font-size: 13px; font-weight: 600; text-decoration: none; text-align: center;">🏟️ Retour au club</a>
+                <a href="{{ path('app_club') }}" style="display: block; padding: 11px; border-radius: 12px; background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.06); color: #5B6B88; font-size: 13px; font-weight: 600; text-decoration: none; text-align: center;">🏟️ Retour au club</a>
             {% else %}
-                <a href="{{ path('app_home') }}" style="display: block; padding: 11px; border-radius: 12px; background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.06); color: #64748b; font-size: 13px; font-weight: 600; text-decoration: none; text-align: center;">🏠 Retour à l'accueil</a>
+                <a href="{{ path('app_home') }}" style="display: block; padding: 11px; border-radius: 12px; background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.06); color: #5B6B88; font-size: 13px; font-weight: 600; text-decoration: none; text-align: center;">🏠 Retour à l'accueil</a>
             {% endif %}
         </div>
     </div>
@@ -750,19 +429,19 @@
 {# ── MODAL MENU ── #}
 <div id="modal-menu" class="modal-backdrop hidden">
     <div class="modal-card" style="text-align: center;">
-        <h2 style="font-size: 17px; font-weight: 700; margin-bottom: 20px;">Menu</h2>
+        <h2 class="modal-title">Menu</h2>
         <div style="display: flex; flex-direction: column; gap: 10px;">
-            <label style="display: flex; align-items: center; gap: 8px; padding: 10px 14px; border-radius: 12px; background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.08); cursor: pointer; font-size: 13px; color: #e2e8f0;">
+            <label style="display: flex; align-items: center; gap: 8px; padding: 10px 14px; border-radius: 12px; background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.08); cursor: pointer; font-size: 13px; color: #F1F5F9;">
                 <input type="checkbox" id="pdf-spoil-menu" checked style="width: 16px; height: 16px; cursor: pointer;">
                 Inclure les fautes nominatives
             </label>
-            <a id="pdf-link-menu" href="/game/{{ game.id }}/pdf?spoil=1" target="_blank" style="display: block; padding: 14px; border-radius: 14px; background: rgba(167,139,250,0.15); border: 1px solid rgba(167,139,250,0.3); color: #a78bfa; font-size: 14px; font-weight: 600; text-decoration: none; text-align: center;">📄 Télécharger le PDF</a>
-            <button class="modal-btn" onclick="openRename()">✏️ Modifier les noms des joueurs</button>
+            <a id="pdf-link-menu" href="/game/{{ game.id }}/pdf?spoil=1" target="_blank" class="modal-btn info">📄 Télécharger le PDF</a>
+            {% if not readOnly %}<button class="modal-btn" onclick="openRename()">✏️ Modifier les noms des joueurs</button>{% endif %}
             {% if game.club %}
                 <a href="{{ path('app_club') }}" class="modal-btn" style="display: block; text-decoration: none;">🏟️ Retour au club</a>
             {% endif %}
-            <button onclick="endMatch()" style="padding: 14px; border-radius: 14px; background: rgba(239,68,68,0.1); border: 1px solid rgba(239,68,68,0.3); color: #f87171; font-size: 14px; font-weight: 600; cursor: pointer;">🏁 Terminer le match</button>
-            <button onclick="closeMenu()" style="padding: 11px; border-radius: 12px; border: none; background: rgba(255,255,255,0.03); color: #64748b; font-size: 13px; cursor: pointer;">Fermer</button>
+            {% if not readOnly %}<button class="modal-btn danger" onclick="endMatch()">🏁 Terminer le match</button>{% endif %}
+            <button class="modal-btn-cancel" style="margin-top: 0;" onclick="closeMenu()">Fermer</button>
         </div>
     </div>
 </div>
@@ -771,27 +450,26 @@
 {# ── MODAL RENOMMER JOUEUR ── #}
 <div id="modal-rename" class="modal-backdrop hidden">
     <div class="modal-card">
-        <h2 style="font-size: 17px; font-weight: 700; text-align: center; margin-bottom: 20px;" id="rename-title">Modifier un nom</h2>
+        <h2 class="modal-title" id="rename-title">Modifier un nom</h2>
 
         <div id="rename-step-team">
-            <p style="font-size: 13px; color: #64748b; text-align: center; margin-bottom: 12px;">Quelle équipe ?</p>
+            <p class="muted" style="text-align: center; margin-bottom: 12px;">Quelle équipe ?</p>
             <div style="display: flex; flex-direction: column; gap: 10px;">
-                <button class="modal-btn" style="color: #f87171;" onclick="renameSelectTeam(1)">{{ team1.name }}</button>
-                <button class="modal-btn" style="color: #60a5fa;" onclick="renameSelectTeam(2)">{{ team2.name }}</button>
+                <button class="modal-btn" style="color: #FF4D5E;" onclick="renameSelectTeam(1)">{{ team1.name }}</button>
+                <button class="modal-btn" style="color: #4C8DFF;" onclick="renameSelectTeam(2)">{{ team2.name }}</button>
             </div>
         </div>
 
         <div id="rename-step-player" class="hidden">
-            <p style="font-size: 13px; color: #64748b; text-align: center; margin-bottom: 12px;">Quel joueur ?</p>
+            <p class="muted" style="text-align: center; margin-bottom: 12px;">Quel joueur ?</p>
             <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px;" id="rename-players-list"></div>
         </div>
 
         <div id="rename-step-input" class="hidden">
-            <p style="font-size: 13px; color: #64748b; text-align: center; margin-bottom: 12px;">Nouveau nom</p>
-            <input type="text" id="rename-input" maxlength="255" autocomplete="off"
-                   style="width: 100%; padding: 12px 14px; border-radius: 12px; border: 1px solid rgba(255,255,255,0.15); background: rgba(255,255,255,0.06); color: #e2e8f0; font-size: 15px; outline: none;">
-            <p id="rename-error" class="hidden" style="font-size: 12px; color: #f87171; margin-top: 8px; text-align: center;"></p>
-            <button class="modal-btn" style="margin-top: 12px; color: #a78bfa; border-color: rgba(167,139,250,0.3); background: rgba(167,139,250,0.15);" onclick="submitRename()">Enregistrer</button>
+            <p class="muted" style="text-align: center; margin-bottom: 12px;">Nouveau nom</p>
+            <input type="text" id="rename-input" maxlength="255" autocomplete="off" class="form-input">
+            <p id="rename-error" class="hidden" style="font-size: 12px; color: #FF4D5E; margin-top: 8px; text-align: center;"></p>
+            <button class="modal-btn primary" style="margin-top: 12px;" onclick="submitRename()">Enregistrer</button>
         </div>
 
         <button class="modal-btn-cancel" onclick="closeRename()">Annuler</button>
@@ -802,12 +480,12 @@
 {# ── MODAL COMPOSITION DE SET ── #}
 <div id="modal-lineup" class="modal-backdrop hidden">
     <div class="modal-card" style="max-width: 360px;">
-        <h2 style="font-size: 17px; font-weight: 700; text-align: center; margin-bottom: 4px;" id="lineup-title">Composition</h2>
+        <h2 class="modal-title" style="margin-bottom: var(--space-1);" id="lineup-title">Composition</h2>
         <p style="font-size: 13px; text-align: center; margin-bottom: 16px; font-weight: 700;" id="lineup-team"></p>
-        <p style="font-size: 11px; color: #64748b; text-align: center; margin-bottom: 6px;">Filet</p>
+        <p style="font-size: 11px; color: #5B6B88; text-align: center; margin-bottom: 6px;">Filet</p>
         <div style="display: flex; flex-direction: column; gap: 8px;" id="lineup-grid"></div>
-        <p id="lineup-error" class="hidden" style="font-size: 12px; color: #f87171; margin-top: 10px; text-align: center;"></p>
-        <button class="modal-btn" style="margin-top: 16px; color: #a78bfa; border-color: rgba(167,139,250,0.3); background: rgba(167,139,250,0.15);" onclick="submitLineup()">Valider</button>
+        <p id="lineup-error" class="hidden" style="font-size: 12px; color: #FF4D5E; margin-top: 10px; text-align: center;"></p>
+        <button class="modal-btn primary" style="margin-top: 16px;" onclick="submitLineup()">Valider</button>
         <button class="modal-btn-cancel" onclick="keepLineup()">Garder la même composition</button>
     </div>
 </div>
@@ -818,6 +496,8 @@
     let mancheId  = {{ currentManche.id }};
     const team1Id = {{ team1.id }};
     const team2Id = {{ team2.id }};
+    // Compte joueur du club : la page est en consultation seule
+    const readOnly = {{ readOnly ? 'true' : 'false' }};
     const courtSizes = { 1: {{ team1.courtSize }}, 2: {{ team2.courtSize }} };
 
     // Placement des postes selon le nombre de joueurs sur le terrain :
@@ -871,18 +551,20 @@
         const arrowLeft = document.getElementById('arrow-left');
         const arrowRight = document.getElementById('arrow-right');
         const label = document.getElementById('service-label');
+        document.getElementById('panel-team1').classList.toggle('is-serving', teamId === team1Id);
+        document.getElementById('panel-team2').classList.toggle('is-serving', teamId === team2Id);
         if (teamId === team1Id) {
             ball.className = 'service-ball team1-service';
             arrowLeft.style.opacity = '1'; arrowRight.style.opacity = '0';
-            label.textContent = '{{ team1.name|e('js') }}'; label.style.color = '#f87171';
+            label.textContent = '{{ team1.name|e('js') }}'; label.style.color = '#FF4D5E';
         } else if (teamId === team2Id) {
             ball.className = 'service-ball team2-service';
             arrowLeft.style.opacity = '0'; arrowRight.style.opacity = '1';
-            label.textContent = '{{ team2.name|e('js') }}'; label.style.color = '#60a5fa';
+            label.textContent = '{{ team2.name|e('js') }}'; label.style.color = '#4C8DFF';
         } else {
             ball.className = 'service-ball';
             arrowLeft.style.opacity = '0'; arrowRight.style.opacity = '0';
-            label.textContent = '—'; label.style.color = '#475569';
+            label.textContent = '—'; label.style.color = '#5B6B88';
         }
     }
 
@@ -897,7 +579,10 @@
 
         document.getElementById('step-type').classList.remove('hidden');
         document.getElementById('step-player').classList.add('hidden');
-        document.getElementById('modal-title').textContent = 'Type de point';
+        document.getElementById('modal-title').textContent = 'Comment le point a-t-il été gagné ?';
+        const teamLabel = document.getElementById('modal-team-label');
+        teamLabel.textContent = 'Point pour ' + (teamNumber === 1 ? '{{ team1.name|e('js') }}' : '{{ team2.name|e('js') }}');
+        teamLabel.style.color = teamNumber === 1 ? 'var(--home-text)' : 'var(--away-text)';
         document.getElementById('modal-point').classList.remove('hidden');
     }
 
@@ -1044,14 +729,14 @@
 
     function renderPosPlayers() {
         const list = document.getElementById('pos-players-list'); list.innerHTML = '';
-        const color = posTeam === 1 ? '#f87171' : '#60a5fa';
+        const color = posTeam === 1 ? '#FF4D5E' : '#4C8DFF';
         courtPlayers[posTeam].forEach(p => {
             const btn = document.createElement('button');
             btn.className = 'player-btn';
             btn.textContent = p.name;
             btn.dataset.playerId = p.id;
             if (posPlayer1 && posPlayer1.id === p.id) {
-                btn.style.background = `rgba(${posTeam === 1 ? '248,113,113' : '96,165,250'},0.3)`;
+                btn.style.background = `rgba(${posTeam === 1 ? '255,77,94' : '76,141,255'},0.3)`;
                 btn.style.borderColor = color;
                 btn.style.color = color;
             }
@@ -1101,7 +786,7 @@
         const toggleRow = document.createElement('div');
         toggleRow.style.cssText = 'display: flex; align-items: center; gap: 10px; margin-bottom: 16px; padding: 10px 12px; border-radius: 12px; background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.08);';
         toggleRow.innerHTML = `
-            <label style="display: flex; align-items: center; gap: 8px; cursor: pointer; font-size: 13px; color: #e2e8f0;">
+            <label style="display: flex; align-items: center; gap: 8px; cursor: pointer; font-size: 13px; color: #F1F5F9;">
                 <input type="checkbox" id="toggle-faults" checked style="width: 16px; height: 16px; cursor: pointer;">
                 Afficher les fautes nominatives
             </label>
@@ -1125,7 +810,7 @@
 
             if (team.players.length === 0) {
                 const empty = document.createElement('p');
-                empty.style.cssText = 'font-size: 12px; color: #475569; margin-bottom: 8px;';
+                empty.style.cssText = 'font-size: 12px; color: #5B6B88; margin-bottom: 8px;';
                 empty.textContent = 'Aucun point marqué';
                 section.appendChild(empty);
             }
@@ -1135,7 +820,7 @@
                 row.style.cssText = 'display: flex; align-items: center; justify-content: space-between; padding: 10px 12px; border-radius: 12px; background: rgba(255,255,255,0.05); margin-bottom: 6px; border: 1px solid rgba(255,255,255,0.06);';
 
                 const name = document.createElement('span');
-                name.style.cssText = 'font-size: 13px; font-weight: 600; color: #e2e8f0; min-width: 80px;';
+                name.style.cssText = 'font-size: 13px; font-weight: 600; color: #F1F5F9; min-width: 80px;';
                 name.textContent = p.name;
 
                 const stats = document.createElement('div');
@@ -1143,7 +828,7 @@
 
                 [
                     { label: '🎯', value: p.ace, color: '#a78bfa' },
-                    { label: '⚡', value: p.attack, color: '#60a5fa' },
+                    { label: '⚡', value: p.attack, color: '#4C8DFF' },
                     { label: '🛡️', value: p.block, color: '#34d399' }
                 ].forEach(s => {
                     const stat = document.createElement('div');
@@ -1153,9 +838,9 @@
                 });
 
                 [
-                    { label: '❌', value: p.fault, color: '#f87171' },
-                    { label: '🏐', value: p.fault_service, color: '#fca5a5' },
-                    { label: '💥', value: p.fault_attack, color: '#fca5a5' }
+                    { label: '❌', value: p.fault, color: '#FF4D5E' },
+                    { label: '🏐', value: p.fault_service, color: '#FFB3BB' },
+                    { label: '💥', value: p.fault_attack, color: '#FFB3BB' }
                 ].forEach(s => {
                     const stat = document.createElement('div');
                     stat.className = 'fault-detail';
@@ -1172,17 +857,17 @@
             const faultRow = document.createElement('div');
             faultRow.style.cssText = 'margin-top: 8px; display: flex; flex-direction: column; gap: 6px;';
             faultRow.innerHTML = `
-                <div style="display: flex; align-items: center; justify-content: space-between; padding: 10px 12px; border-radius: 12px; background: rgba(239,68,68,0.08); border: 1px solid rgba(239,68,68,0.15);">
-                    <span style="font-size: 13px; color: #f87171;">❌ Fautes</span>
-                    <span style="font-size: 16px; font-weight: 700; color: #f87171;">${team.faults}</span>
+                <div style="display: flex; align-items: center; justify-content: space-between; padding: 10px 12px; border-radius: 12px; background: rgba(255,107,107,0.08); border: 1px solid rgba(255,107,107,0.15);">
+                    <span style="font-size: 13px; color: #FF4D5E;">❌ Fautes</span>
+                    <span style="font-size: 16px; font-weight: 700; color: #FF4D5E;">${team.faults}</span>
                 </div>
-                <div style="display: flex; align-items: center; justify-content: space-between; padding: 10px 12px; border-radius: 12px; background: rgba(239,68,68,0.06); border: 1px solid rgba(239,68,68,0.1);">
-                    <span style="font-size: 13px; color: #fca5a5;">🏐 Fautes de service</span>
-                    <span style="font-size: 16px; font-weight: 700; color: #fca5a5;">${team.faults_service}</span>
+                <div style="display: flex; align-items: center; justify-content: space-between; padding: 10px 12px; border-radius: 12px; background: rgba(255,107,107,0.06); border: 1px solid rgba(255,107,107,0.1);">
+                    <span style="font-size: 13px; color: #FFB3BB;">🏐 Fautes de service</span>
+                    <span style="font-size: 16px; font-weight: 700; color: #FFB3BB;">${team.faults_service}</span>
                 </div>
-                <div style="display: flex; align-items: center; justify-content: space-between; padding: 10px 12px; border-radius: 12px; background: rgba(239,68,68,0.06); border: 1px solid rgba(239,68,68,0.1);">
-                    <span style="font-size: 13px; color: #fca5a5;">💥 Fautes d'attaque</span>
-                    <span style="font-size: 16px; font-weight: 700; color: #fca5a5;">${team.faults_attack}</span>
+                <div style="display: flex; align-items: center; justify-content: space-between; padding: 10px 12px; border-radius: 12px; background: rgba(255,107,107,0.06); border: 1px solid rgba(255,107,107,0.1);">
+                    <span style="font-size: 13px; color: #FFB3BB;">💥 Fautes d'attaque</span>
+                    <span style="font-size: 16px; font-weight: 700; color: #FFB3BB;">${team.faults_attack}</span>
                 </div>
             `;
             section.appendChild(faultRow);
@@ -1204,7 +889,7 @@
     // Déplacement en pointer events : même code pour la souris et le doigt
     // selectedChip : joueur sélectionné par un simple toucher / clic { team, player, bench }
     let selectedChip = null;
-    const teamColors = { 1: '#f87171', 2: '#60a5fa' };
+    const teamColors = { 1: '#FF4D5E', 2: '#4C8DFF' };
 
     function openPositions() { selectedChip = null; renderPositions(); document.getElementById('modal-positions').classList.remove('hidden'); }
     function closePositions() { document.getElementById('modal-positions').classList.add('hidden'); }
@@ -1220,13 +905,13 @@
     function renderBench(teamNum) {
         const container = document.getElementById(`bench-team${teamNum}`); container.innerHTML = '';
         if (!benchPlayers[teamNum].length) {
-            container.innerHTML = '<span style="font-size: 11px; color: #475569; align-self: center;">Aucun remplaçant</span>';
+            container.innerHTML = '<span style="font-size: 11px; color: #5B6B88; align-self: center;">Aucun remplaçant</span>';
             return;
         }
         benchPlayers[teamNum].forEach(p => {
             const el = document.createElement('div');
             el.className = 'bench-chip'; el.dataset.team = teamNum; el.dataset.playerId = p.id;
-            el.style.cssText = `position: relative; background: ${teamColors[teamNum]}; opacity: 0.85; border-radius: 50%; width: 40px; height: 40px; display: flex; align-items: center; justify-content: center; font-size: 9px; font-weight: 700; color: white; text-align: center; cursor: grab; box-shadow: ${isSelected(p) ? '0 0 0 3px #fbbf24,' : ''} 0 2px 8px rgba(0,0,0,0.4); border: 2px dashed rgba(255,255,255,0.5); user-select: none; touch-action: none;`;
+            el.style.cssText = `position: relative; background: ${teamColors[teamNum]}; opacity: 0.85; border-radius: 50%; width: 40px; height: 40px; display: flex; align-items: center; justify-content: center; font-size: 9px; font-weight: 700; color: white; text-align: center; cursor: grab; box-shadow: ${isSelected(p) ? '0 0 0 3px #D7FF3A,' : ''} 0 2px 8px rgba(0,0,0,0.4); border: 2px dashed rgba(255,255,255,0.5); user-select: none; touch-action: none;`;
             el.textContent = p.name.split(' ')[0];
             el.title = p.name;
             el.addEventListener('pointerdown', e => startPositionDrag(e, el, p, teamNum, true));
@@ -1250,7 +935,7 @@
         positionPlayers[teamNum].forEach(p => {
             const pos = posMap[p.position]; if (!pos) return;
             const el = document.createElement('div');
-            el.style.cssText = `position: absolute; left: ${pos.left}; top: ${pos.top}; transform: translate(-50%, -50%); background: ${color}; border-radius: 50%; width: 40px; height: 40px; display: flex; align-items: center; justify-content: center; font-size: 9px; font-weight: 700; color: white; text-align: center; cursor: grab; box-shadow: ${isSelected(p) ? '0 0 0 3px #fbbf24,' : ''} 0 2px 8px rgba(0,0,0,0.4); border: 2px solid rgba(255,255,255,0.3); user-select: none; z-index: 10; touch-action: none; pointer-events: auto;`;
+            el.style.cssText = `position: absolute; left: ${pos.left}; top: ${pos.top}; transform: translate(-50%, -50%); background: ${color}; border-radius: 50%; width: 40px; height: 40px; display: flex; align-items: center; justify-content: center; font-size: 9px; font-weight: 700; color: white; text-align: center; cursor: grab; box-shadow: ${isSelected(p) ? '0 0 0 3px #D7FF3A,' : ''} 0 2px 8px rgba(0,0,0,0.4); border: 2px solid rgba(255,255,255,0.3); user-select: none; z-index: 10; touch-action: none; pointer-events: auto;`;
             el.textContent = p.name.split(' ')[0];
             el.title = p.name;
             el.addEventListener('pointerdown', e => startPositionDrag(e, el, p, teamNum, false));
@@ -1279,11 +964,12 @@
     function highlight(target, on) {
         if (!target) return;
         if (target.classList.contains('pos-zone')) target.style.borderColor = on ? 'rgba(255,255,255,0.8)' : 'rgba(255,255,255,0.2)';
-        else target.style.outline = on ? '3px solid #fbbf24' : '';
+        else target.style.outline = on ? '3px solid #D7FF3A' : '';
     }
 
     function startPositionDrag(e, el, player, teamNum, fromBench) {
         e.preventDefault();
+        if (readOnly) return; // consultation seule : pas de déplacement
         try { el.setPointerCapture(e.pointerId); } catch (err) { /* pointeur déjà relâché */ }
         const area = el.parentElement.getBoundingClientRect();
         const startX = e.clientX, startY = e.clientY;
@@ -1362,6 +1048,7 @@
 
     function swapPositions(teamNum, player, targetPos) {
         selectedChip = null;
+        if (readOnly) return renderPositions();
         if (targetPos !== player.position) {
             const targetPlayer = positionPlayers[teamNum].find(p => p.position === targetPos);
             if (targetPlayer) targetPlayer.position = player.position;
@@ -1495,7 +1182,7 @@
         if (players.length < courtSizes[teamNum] || players.every(p => /^IC\d+$/.test(p.name))) { keepLineup(); return; }
         const teamLabel = document.getElementById('lineup-team');
         teamLabel.textContent = teamNum === 1 ? '{{ team1.name|e('js') }}' : '{{ team2.name|e('js') }}';
-        teamLabel.style.color = teamNum === 1 ? '#f87171' : '#60a5fa';
+        teamLabel.style.color = teamNum === 1 ? '#FF4D5E' : '#4C8DFF';
         document.getElementById('lineup-title').textContent = `Composition du set ${document.getElementById('manche-number').textContent}`;
         document.getElementById('lineup-error').classList.add('hidden');
 
@@ -1511,11 +1198,11 @@
           grid.appendChild(rowEl);
           row.forEach(pos => {
             const cell = document.createElement('label');
-            cell.style.cssText = 'display: flex; flex-direction: column; gap: 4px; font-size: 11px; color: #64748b; text-align: center; width: calc((100% - 16px) / 3);';
+            cell.style.cssText = 'display: flex; flex-direction: column; gap: 4px; font-size: 11px; color: #5B6B88; text-align: center; width: calc((100% - 16px) / 3);';
             cell.textContent = `Poste ${pos}${pos === 1 ? ' (service)' : ''}`;
             const select = document.createElement('select');
             select.dataset.position = pos;
-            select.style.cssText = 'width: 100%; padding: 10px 4px; border-radius: 10px; border: 1px solid rgba(255,255,255,0.15); background: #0d1b35; color: #e2e8f0; font-size: 12px; font-weight: 600;';
+            select.style.cssText = 'width: 100%; padding: 10px 4px; border-radius: 10px; border: 1px solid rgba(255,255,255,0.15); background: #070B14; color: #F1F5F9; font-size: 12px; font-weight: 600;';
             select.add(new Option('—', ''));
             players.forEach(p => select.add(new Option(p.name, p.id, false, p.on_court && p.position === pos)));
             cell.appendChild(select);
@@ -1557,7 +1244,7 @@
     openEndGame('{{ (game.winnerTeam ? game.winnerTeam.name : '-')|e('js') }}', {{ setsTeam1 }}, {{ setsTeam2 }});
     // Rechargement de la page entre deux sets : la composition n'a pas encore été faite
     // Match du club : les titulaires viennent des joueurs cochés, la composition se fait dès le 1er set
-    {% elseif (currentManche.number > 1 or game.club) and currentManche.points|filter(p => not p.isCancelled)|length == 0 %}
+    {% elseif not readOnly and (currentManche.number > 1 or game.club) and currentManche.points|filter(p => not p.isCancelled)|length == 0 %}
     openLineup();
     {% endif %}
 

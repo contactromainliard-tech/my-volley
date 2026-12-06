@@ -16,12 +16,18 @@ use Symfony\Component\Routing\Attribute\Route;
 final class GameController extends AbstractController
 {
 
-    #[Route('/', name: 'app_home')]
+    // Page d'accueil : présentation de l'app et accès au match rapide / à l'espace club
+    #[Route('/', name: 'app_home', methods: ['GET'])]
+    public function home(): Response
+    {
+        return $this->render('home/index.html.twig');
+    }
+
+    // Match rapide : formulaire de création sans compte
+    #[Route('/match/nouveau', name: 'app_game_new', methods: ['GET'])]
     public function index(): Response
     {
-        return $this->render('game/index.html.twig', [
-            'controller_name' => 'GameController',
-        ]);
+        return $this->render('game/index.html.twig');
     }
     #[Route('/game/create', name: 'app_game_create', methods: ['POST'])]
     public function createGame(Request $request, GameFactory $gameFactory): Response

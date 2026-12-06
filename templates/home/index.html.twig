@@ -1,0 +1,331 @@
+{% extends 'layout.html.twig' %}
+
+{% block title %}MyVolley — le tableau de marque de ton club de volley{% endblock %}
+{% block container_width %}1080px{% endblock %}
+
+{# Icône SVG (tracés Heroicons) #}
+{% macro svg(d, size) %}<svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.7" stroke="currentColor" width="{{ size|default(22) }}" height="{{ size|default(22) }}" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="{{ d }}" /></svg>{% endmacro %}
+
+{% block content %}
+{% set icon = {
+    plus:  'M12 4.5v15m7.5-7.5h-15',
+    swap:  'M7.5 21 3 16.5m0 0L7.5 12M3 16.5h13.5m0-13.5L21 7.5m0 0L16.5 12M21 7.5H7.5',
+    chart: 'M3 13.125C3 12.504 3.504 12 4.125 12h2.25c.621 0 1.125.504 1.125 1.125v6.75C7.5 20.496 6.996 21 6.375 21h-2.25A1.125 1.125 0 0 1 3 19.875v-6.75ZM9.75 8.625c0-.621.504-1.125 1.125-1.125h2.25c.621 0 1.125.504 1.125 1.125v11.25c0 .621-.504 1.125-1.125 1.125h-2.25a1.125 1.125 0 0 1-1.125-1.125V8.625ZM16.5 4.125c0-.621.504-1.125 1.125-1.125h2.25C20.496 3 21 3.504 21 4.125v15.75c0 .621-.504 1.125-1.125 1.125h-2.25a1.125 1.125 0 0 1-1.125-1.125V4.125Z',
+    doc:   'M3 16.5v2.25A2.25 2.25 0 0 0 5.25 21h13.5A2.25 2.25 0 0 0 21 18.75V16.5M16.5 12 12 16.5m0 0L7.5 12m4.5 4.5V3',
+    users: 'M18 18.72a9.094 9.094 0 0 0 3.741-.479 3 3 0 0 0-4.682-2.72m.94 3.198.001.031c0 .225-.012.447-.037.666A11.944 11.944 0 0 1 12 21c-2.17 0-4.207-.576-5.963-1.584A6.062 6.062 0 0 1 6 18.719m12 0a5.971 5.971 0 0 0-.941-3.197m0 0A5.995 5.995 0 0 0 12 12.75a5.995 5.995 0 0 0-5.058 2.772m0 0a3 3 0 0 0-4.681 2.72 8.986 8.986 0 0 0 3.74.477m.94-3.197a5.971 5.971 0 0 0-.94 3.197M15 6.75a3 3 0 1 1-6 0 3 3 0 0 1 6 0Zm6 3a2.25 2.25 0 1 1-4.5 0 2.25 2.25 0 0 1 4.5 0Zm-13.5 0a2.25 2.25 0 1 1-4.5 0 2.25 2.25 0 0 1 4.5 0Z',
+    court: 'M3.75 6A2.25 2.25 0 0 1 6 3.75h2.25A2.25 2.25 0 0 1 10.5 6v2.25a2.25 2.25 0 0 1-2.25 2.25H6a2.25 2.25 0 0 1-2.25-2.25V6ZM3.75 15.75A2.25 2.25 0 0 1 6 13.5h2.25a2.25 2.25 0 0 1 2.25 2.25V18a2.25 2.25 0 0 1-2.25 2.25H6A2.25 2.25 0 0 1 3.75 18v-2.25ZM13.5 6a2.25 2.25 0 0 1 2.25-2.25H18A2.25 2.25 0 0 1 20.25 6v2.25A2.25 2.25 0 0 1 18 10.5h-2.25a2.25 2.25 0 0 1-2.25-2.25V6ZM13.5 15.75a2.25 2.25 0 0 1 2.25-2.25H18a2.25 2.25 0 0 1 2.25 2.25V18A2.25 2.25 0 0 1 18 20.25h-2.25A2.25 2.25 0 0 1 13.5 18v-2.25Z',
+    check: 'm4.5 12.75 6 6 9-13.5'
+} %}
+{% import _self as ui %}
+
+<style>
+    .home { overflow-x: clip; }
+    .home section { margin-bottom: 72px; }
+    .eyebrow { margin-bottom: var(--space-3); }
+    .h-display {
+        font-family: var(--font-display); font-weight: 800; text-transform: uppercase;
+        line-height: .95; letter-spacing: -0.005em;
+    }
+    .section-head { max-width: 620px; margin-bottom: var(--space-8); }
+    .section-head h2 { font-size: 40px; margin-bottom: var(--space-2); }
+    .section-head p { color: var(--text-secondary); font-size: 15px; line-height: 1.6; }
+
+    /* ── Hero ── */
+    .hero { display: grid; grid-template-columns: 1.05fr 1fr; gap: var(--space-10); align-items: center; padding-top: var(--space-6); }
+    .hero h1 { font-size: clamp(44px, 6.4vw, 72px); margin-bottom: var(--space-5); }
+    .hero h1 em { font-style: normal; color: var(--volt); }
+    .hero-lead { font-size: 17px; line-height: 1.6; color: var(--text-secondary); max-width: 520px; margin-bottom: var(--space-8); }
+    .hero-ctas { display: flex; flex-wrap: wrap; gap: var(--space-3); margin-bottom: var(--space-5); }
+    .hero-notes { display: flex; flex-wrap: wrap; gap: var(--space-5); color: var(--text-muted); font-size: 13px; }
+    .hero-notes span { display: inline-flex; align-items: center; gap: 6px; }
+    .hero-notes svg { color: var(--success); }
+
+    /* Aperçu du tableau de marque */
+    .preview {
+        position: relative;
+        border-radius: 28px; padding: var(--space-4);
+        background: var(--bg-surface); border: 1px solid var(--border-subtle);
+        box-shadow: 0 30px 80px rgba(0,0,0,0.45);
+    }
+    .preview::before {
+        content: ''; position: absolute; inset: -40px -40px auto auto; width: 220px; height: 220px; z-index: -1;
+        background: radial-gradient(circle, rgba(215,255,58,0.16), transparent 70%);
+    }
+    .preview-top { display: flex; justify-content: center; margin-bottom: var(--space-3); }
+    .preview-sets {
+        display: inline-flex; align-items: center; gap: var(--space-3);
+        padding: 4px var(--space-4); border-radius: var(--radius-full);
+        background: var(--bg-base); border: 1px solid var(--border-subtle); font-size: 12px; font-weight: 600;
+    }
+    .preview-sets b { font-family: var(--font-display); font-size: 22px; }
+    .preview-court { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-3); }
+    .p-panel { border-radius: var(--radius-lg); padding: var(--space-4); display: flex; flex-direction: column; gap: var(--space-2); }
+    .p-panel.home { background: var(--home-soft); border: 1px solid rgba(255,77,94,0.35); }
+    .p-panel.away { background: var(--away-soft); border: 1px solid rgba(76,141,255,0.35); }
+    .p-head { display: flex; justify-content: space-between; align-items: center; gap: var(--space-2); min-height: 22px; }
+    .p-name { font-family: var(--font-display); font-weight: 700; text-transform: uppercase; font-size: 16px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+    .home .p-name { color: var(--home-text); }
+    .away .p-name { color: var(--away-text); }
+    .p-serve { padding: 3px 8px; border-radius: var(--radius-full); background: var(--volt); color: var(--text-on-accent); font-size: 9px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; }
+    .p-score { font-family: var(--font-display); font-weight: 700; font-size: 104px; line-height: .9; text-align: center; padding: var(--space-3) 0; }
+    .home .p-score { color: var(--home); }
+    .away .p-score { color: var(--away); }
+    .p-btn { border-radius: var(--radius-md); padding: 10px; text-align: center; font-family: var(--font-display); font-weight: 700; text-transform: uppercase; font-size: 16px; }
+    .home .p-btn { background: var(--home); }
+    .away .p-btn { background: var(--away); }
+    .preview-sheet {
+        position: absolute; left: 50%; bottom: -28px; transform: translateX(-50%);
+        width: 78%; padding: var(--space-3); border-radius: var(--radius-lg);
+        background: var(--bg-raised); border: 1px solid var(--border-strong);
+        box-shadow: 0 20px 50px rgba(0,0,0,0.5);
+    }
+    .preview-sheet .label-caps { margin-bottom: var(--space-2); color: var(--home-text); }
+    .chips { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+    .chips span { padding: 7px 8px; border-radius: var(--radius-sm); background: var(--bg-surface); border: 1px solid var(--border-subtle); font-size: 12px; font-weight: 600; }
+    .chips span::before { content: ''; display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: var(--success); margin-right: 6px; vertical-align: middle; }
+    .chips span.f::before { background: var(--danger); }
+    .chips span.on { border-color: var(--volt); background: var(--volt-soft); }
+
+    /* ── Fonctionnalités ── */
+    .features { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--space-4); }
+    .feature { border-radius: var(--radius-xl); padding: var(--space-6); background: var(--bg-surface); border: 1px solid var(--border-subtle); }
+    .feature-icon {
+        width: 44px; height: 44px; border-radius: var(--radius-md); margin-bottom: var(--space-4);
+        display: flex; align-items: center; justify-content: center;
+        background: var(--volt-soft); color: var(--volt); border: 1px solid rgba(215,255,58,0.25);
+    }
+    .feature h3 { font-size: 16px; font-weight: 600; margin-bottom: var(--space-2); }
+    .feature p { color: var(--text-secondary); line-height: 1.6; }
+    .feature.wide { grid-column: span 2; display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-6); align-items: center; }
+    .types { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-2); }
+    .types span { display: flex; align-items: center; gap: var(--space-2); padding: 10px var(--space-3); border-radius: var(--radius-md); background: var(--bg-raised); border: 1px solid var(--border-subtle); font-weight: 600; font-size: 13px; }
+    .types i { width: 8px; height: 8px; border-radius: 50%; background: var(--success); }
+    .types i.f { background: var(--danger); }
+
+    /* ── Étapes ── */
+    .steps { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--space-4); counter-reset: step; }
+    .step { position: relative; padding: var(--space-6); border-radius: var(--radius-xl); border: 1px dashed var(--border-strong); }
+    .step-n { font-family: var(--font-display); font-size: 56px; font-weight: 800; line-height: 1; color: var(--volt); margin-bottom: var(--space-3); }
+    .step h3 { font-size: 16px; font-weight: 600; margin-bottom: var(--space-2); }
+    .step p { color: var(--text-secondary); line-height: 1.6; }
+
+    /* ── Deux parcours ── */
+    .paths { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-4); }
+    .path { display: flex; flex-direction: column; border-radius: var(--radius-xl); padding: var(--space-8); }
+    .path.quick { background: var(--bg-surface); border: 1px solid var(--border-subtle); }
+    .path.club { background: linear-gradient(160deg, var(--volt-soft), var(--bg-surface) 60%); border: 1px solid rgba(215,255,58,0.35); }
+    .path h3 { font-size: 30px; margin: var(--space-3) 0 var(--space-2); }
+    .path > p { color: var(--text-secondary); line-height: 1.6; margin-bottom: var(--space-5); }
+    .path ul { list-style: none; display: flex; flex-direction: column; gap: var(--space-3); margin-bottom: var(--space-8); flex: 1; }
+    .path li { display: flex; gap: var(--space-3); align-items: flex-start; color: var(--text-primary); }
+    .path li svg { flex-shrink: 0; color: var(--volt); margin-top: 1px; }
+
+    /* ── Appel final ── */
+    .final {
+        text-align: center; padding: var(--space-10) var(--space-6); border-radius: 28px;
+        background: var(--volt); color: var(--text-on-accent);
+    }
+    .final h2 { font-size: clamp(36px, 5vw, 52px); margin-bottom: var(--space-3); }
+    .final p { font-size: 16px; margin-bottom: var(--space-6); opacity: .8; }
+    .final .btn-dark { background: var(--text-on-accent); color: var(--text-primary); border-color: transparent; }
+    .final .btn-dark:hover { background: #1a2236; }
+    .final .btn-outline { background: transparent; color: var(--text-on-accent); border-color: rgba(10,15,26,0.35); }
+
+    .site-footer { display: flex; justify-content: space-between; gap: var(--space-4); flex-wrap: wrap; padding: var(--space-6) 0 0; border-top: 1px solid var(--border-subtle); color: var(--text-muted); font-size: 13px; }
+    .site-footer a { color: var(--text-secondary); text-decoration: none; }
+    .site-footer a:hover { color: var(--text-primary); }
+
+    @media (max-width: 860px) {
+        .hero { grid-template-columns: 1fr; gap: var(--space-8); }
+        .preview { margin-bottom: var(--space-8); }
+        .features, .steps, .paths { grid-template-columns: 1fr; }
+        .feature.wide { grid-column: auto; grid-template-columns: 1fr; }
+        .home section { margin-bottom: 56px; }
+    }
+    @media (max-width: 480px) {
+        .p-score { font-size: 72px; }
+        .preview-sheet { width: 92%; }
+        .hero-ctas .btn { width: 100%; }
+        .path { padding: var(--space-6); }
+    }
+</style>
+
+<div class="home">
+
+    {# ── HERO ── #}
+    <section class="hero">
+        <div>
+            <span class="badge badge-volt eyebrow">Marque · Stats · Club</span>
+            <h1 class="h-display">Le tableau de marque de ton <em>club de volley</em></h1>
+            <p class="hero-lead">Note chaque point depuis le bord du terrain, suis les stats de tes joueurs et repars avec la feuille de match en PDF.</p>
+            <div class="hero-ctas">
+                <a href="{{ path('app_game_new') }}" class="btn btn-primary btn-large">Lancer un match rapide →</a>
+                {% if app.user %}
+                    <a href="{{ path('app_club') }}" class="btn btn-large">{{ ui.svg(icon.users, 18) }} Mon club</a>
+                {% else %}
+                    <a href="{{ path('app_register') }}" class="btn btn-large">{{ ui.svg(icon.users, 18) }} Créer mon club</a>
+                {% endif %}
+            </div>
+            <div class="hero-notes">
+                <span>{{ ui.svg(icon.check, 16) }} Gratuit</span>
+                <span>{{ ui.svg(icon.check, 16) }} Sans compte pour un match rapide</span>
+                <span>{{ ui.svg(icon.check, 16) }} Tablette & mobile</span>
+            </div>
+        </div>
+
+        <div class="preview" aria-hidden="true">
+            <div class="preview-top">
+                <span class="preview-sets">
+                    <span style="color: var(--home-text);">Équipe 1</span>
+                    <b style="color: var(--home);">2</b><span style="color: var(--text-muted);">–</span><b style="color: var(--away);">1</b>
+                    <span style="color: var(--away-text);">Équipe 2</span>
+                </span>
+            </div>
+            <div class="preview-court">
+                <div class="p-panel home">
+                    <div class="p-head"><span class="p-name">Équipe 1</span><span class="p-serve">Service</span></div>
+                    <div class="p-score">24</div>
+                    <div class="p-btn">+ Point</div>
+                </div>
+                <div class="p-panel away">
+                    <div class="p-head"><span class="p-name">Équipe 2</span></div>
+                    <div class="p-score">22</div>
+                    <div class="p-btn">+ Point</div>
+                </div>
+            </div>
+            <div class="preview-sheet">
+                <p class="label-caps">Point pour Équipe 1</p>
+                <div class="chips">
+                    <span>Ace</span><span class="on">Attaque</span><span>Block</span>
+                    <span class="f">Faute</span><span class="f">F. service</span><span class="f">F. attaque</span>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    {# ── FONCTIONNALITÉS ── #}
+    <section>
+        <div class="section-head">
+            <span class="label-caps">Fonctionnalités</span>
+            <h2 class="h-display">Tout le match, point par point</h2>
+            <p>Pensé pour l'entraîneur ou le marqueur au bord du terrain : de gros boutons, deux gestes par point, et les chiffres qui se calculent tout seuls.</p>
+        </div>
+        <div class="features">
+            <div class="feature wide">
+                <div>
+                    <div class="feature-icon">{{ ui.svg(icon.plus) }}</div>
+                    <h3>Marque en direct</h3>
+                    <p>Un appui sur « + Point », le type de point, le joueur : c'est noté. Le service, les sets et le set décisif sont gérés automatiquement, et une erreur s'annule en un geste.</p>
+                </div>
+                <div class="types">
+                    <span><i></i>Ace</span><span><i class="f"></i>Faute</span>
+                    <span><i></i>Attaque</span><span><i class="f"></i>Faute de service</span>
+                    <span><i></i>Block</span><span><i class="f"></i>Faute d'attaque</span>
+                </div>
+            </div>
+            <div class="feature">
+                <div class="feature-icon">{{ ui.svg(icon.court) }}</div>
+                <h3>Rotations & remplacements</h3>
+                <p>Le terrain suit la rotation. Glisse un joueur pour changer de poste ou faire entrer un remplaçant.</p>
+            </div>
+            <div class="feature">
+                <div class="feature-icon">{{ ui.svg(icon.chart) }}</div>
+                <h3>Stats par joueur</h3>
+                <p>Points, fautes et efficacité pour chaque joueur, sur le match comme sur la saison.</p>
+            </div>
+            <div class="feature">
+                <div class="feature-icon">{{ ui.svg(icon.doc) }}</div>
+                <h3>Feuille de match PDF</h3>
+                <p>Le déroulé complet et les stats, avec ou sans les fautes nominatives, prêt à partager.</p>
+            </div>
+            <div class="feature">
+                <div class="feature-icon">{{ ui.svg(icon.users) }}</div>
+                <h3>Club & équipes</h3>
+                <p>Tes équipes, tes joueurs et l'historique des matchs. Invite coachs et joueurs avec un code.</p>
+            </div>
+        </div>
+    </section>
+
+    {# ── COMMENT ÇA MARCHE ── #}
+    <section>
+        <div class="section-head">
+            <span class="label-caps">Comment ça marche</span>
+            <h2 class="h-display">Prêt en une minute</h2>
+        </div>
+        <div class="steps">
+            <div class="step">
+                <div class="step-n">01</div>
+                <h3>Crée le match</h3>
+                <p>Choisis le format (sets, points, 6 v 6 ou moins) et saisis les deux équipes.</p>
+            </div>
+            <div class="step">
+                <div class="step-n">02</div>
+                <h3>Marque chaque point</h3>
+                <p>Sur tablette ou téléphone, en paysage comme en portrait. Le score et le service suivent.</p>
+            </div>
+            <div class="step">
+                <div class="step-n">03</div>
+                <h3>Analyse & partage</h3>
+                <p>Consulte les stats en fin de set et télécharge la feuille de match en PDF.</p>
+            </div>
+        </div>
+    </section>
+
+    {# ── DEUX PARCOURS ── #}
+    <section>
+        <div class="paths">
+            <div class="path quick">
+                <span class="badge badge-neutral" style="align-self: flex-start;">Sans compte</span>
+                <h3 class="h-display">Match rapide</h3>
+                <p>Idéal pour un tournoi, un match amical ou pour essayer.</p>
+                <ul>
+                    <li>{{ ui.svg(icon.check, 18) }} Équipes et joueurs saisis à la volée</li>
+                    <li>{{ ui.svg(icon.check, 18) }} Marque, rotations et stats du match</li>
+                    <li>{{ ui.svg(icon.check, 18) }} Feuille de match PDF</li>
+                </ul>
+                <a href="{{ path('app_game_new') }}" class="btn btn-large btn-block">Lancer un match rapide →</a>
+            </div>
+            <div class="path club">
+                <span class="badge badge-volt" style="align-self: flex-start;">Espace club</span>
+                <h3 class="h-display">Ton club</h3>
+                <p>Pour suivre tes équipes toute la saison.</p>
+                <ul>
+                    <li>{{ ui.svg(icon.check, 18) }} Équipes et effectifs enregistrés</li>
+                    <li>{{ ui.svg(icon.check, 18) }} Historique des matchs et stats de saison</li>
+                    <li>{{ ui.svg(icon.check, 18) }} Rôles coach / joueur et codes d'invitation</li>
+                </ul>
+                {% if app.user %}
+                    <a href="{{ path('app_club') }}" class="btn btn-primary btn-large btn-block">Aller à mon club →</a>
+                {% else %}
+                    <a href="{{ path('app_register') }}" class="btn btn-primary btn-large btn-block">Créer mon club →</a>
+                {% endif %}
+            </div>
+        </div>
+    </section>
+
+    {# ── APPEL FINAL ── #}
+    <section class="final">
+        <h2 class="h-display">Prochain match ce week-end ?</h2>
+        <p>Lance le tableau de marque, il ne te faut que le nom des équipes.</p>
+        <div style="display: flex; gap: var(--space-3); justify-content: center; flex-wrap: wrap;">
+            <a href="{{ path('app_game_new') }}" class="btn btn-large btn-dark">Lancer un match rapide →</a>
+            {% if not app.user %}
+                <a href="{{ path('app_login') }}" class="btn btn-large btn-outline">J'ai déjà un compte</a>
+            {% endif %}
+        </div>
+    </section>
+
+    <footer class="site-footer">
+        <span>© {{ 'now'|date('Y') }} MyVolley</span>
+        <span style="display: flex; gap: var(--space-5);">
+            <a href="{{ path('app_game_new') }}">Match rapide</a>
+            {% if app.user %}
+                <a href="{{ path('app_club') }}">Mon club</a>
+            {% else %}
+                <a href="{{ path('app_login') }}">Connexion</a>
+                <a href="{{ path('app_register') }}">Créer un compte</a>
+            {% endif %}
+        </span>
+    </footer>
+</div>
+{% endblock %}

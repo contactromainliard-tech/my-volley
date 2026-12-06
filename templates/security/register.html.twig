@@ -15,7 +15,7 @@
 <form method="post" action="{{ path('app_register') }}" class="card">
     <div class="form-row">
         <label class="form-label" for="display_name">Ton nom</label>
-        <input type="text" id="display_name" name="display_name" value="{{ display_name }}" required maxlength="100" autocomplete="name" placeholder="Ex : Romain" class="form-input">
+        <input type="text" id="display_name" name="display_name" value="{{ display_name }}" required maxlength="100" autocomplete="name" placeholder="Ex : Prénom Nom" class="form-input">
     </div>
     <div class="form-row">
         <label class="form-label" for="email">Email</label>
@@ -30,6 +30,6 @@
 </form>
 
 <p class="muted" style="text-align: center;">
-    Déjà un compte ? <a href="{{ path('app_login') }}" style="color: #60a5fa; font-weight: 700;">Se connecter</a>
+    Déjà un compte ? <a href="{{ path('app_login') }}" style="color: var(--volt); font-weight: 700;">Se connecter</a>
 </p>
 {% endblock %}

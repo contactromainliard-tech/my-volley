@@ -10,6 +10,7 @@ use App\Entity\GamePlayer;
 use App\Entity\Manche;
 use Doctrine\ORM\EntityManagerInterface;
 use Dompdf\Dompdf;
+use Dompdf\Options;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\JsonResponse;
@@ -61,6 +62,8 @@ final class PdfController extends AbstractController
         $template = $spoil ? 'pdf/match.html.twig' : 'pdf/match_no_spoil.html.twig';
 
         $html = $this->renderView($template, [
+            // Chemin des polices embarquées (Barlow Condensed), lu par les @font-face du PDF
+            'fontDir'        => str_replace('\\', '/', $this->getParameter('kernel.project_dir')).'/resources/fonts',
             'game'           => $game,
             'teams'          => $gameTeam,
             'manches'        => $gameScores,
@@ -71,7 +74,7 @@ final class PdfController extends AbstractController
             'team2PlayerIds' => $team2PlayerIds,
         ]);
 
-        $dompdf = new Dompdf();
+        $dompdf = new Dompdf($this->dompdfOptions());
         $dompdf->loadHtml($html);
         $dompdf->setPaper('A4', 'portrait');
         $dompdf->render();
@@ -86,5 +89,24 @@ final class PdfController extends AbstractController
                 'Content-Disposition' => 'attachment; filename="'.$filename.$gameId.'.pdf"',
             ]
         );
+    }
+
+    /**
+     * Dompdf peut lire les polices du projet (resources/fonts) et met leurs métriques en cache dans var/dompdf.
+     */
+    private function dompdfOptions(): Options
+    {
+        $projectDir = $this->getParameter('kernel.project_dir');
+        $fontCache  = $projectDir.'/var/dompdf';
+        if (!is_dir($fontCache)) {
+            mkdir($fontCache, 0775, true);
+        }
+
+        $options = new Options();
+        $options->setChroot([$projectDir.'/resources/fonts']);
+        $options->setFontDir($fontCache);
+        $options->setFontCache($fontCache);
+
+        return $options;
     }
 }

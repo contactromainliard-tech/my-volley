@@ -1,16 +1,27 @@
 {# En-tête partagé : logo et accès au compte #}
-<header style="display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 32px;">
-    <a href="{{ path('app_home') }}" style="display: flex; align-items: center; gap: 10px; text-decoration: none; color: inherit;">
-        <div style="width: 38px; height: 38px; background: radial-gradient(circle, #f87171, #dc2626); border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 20px; box-shadow: 0 0 15px rgba(248,113,113,0.5);">🏐</div>
-        <span style="font-size: 20px; font-weight: 900; letter-spacing: -0.5px;">My<span style="color: #60a5fa;">Volley</span></span>
+<header class="app-header">
+    <a href="{{ path('app_home') }}" class="logo" aria-label="MyVolley — accueil">
+        <span class="logo-mark">MV</span>
+        <span class="logo-word">MY<span>VOLLEY</span></span>
     </a>
-    <nav style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap; justify-content: flex-end;">
-        {% set navLink = 'padding: 8px 12px; border-radius: 10px; font-size: 13px; font-weight: 700; text-decoration: none; border: 1px solid rgba(255,255,255,0.1); background: rgba(255,255,255,0.06); color: #e2e8f0;' %}
+    <nav class="app-nav">
+        {% if app.request.attributes.get('_route') != 'app_game_new' %}
+            <a href="{{ path('app_game_new') }}" class="nav-link nav-link-quick">
+                <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.8" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15" /></svg>
+                Match rapide
+            </a>
+        {% endif %}
         {% if app.user %}
-            <a href="{{ path('app_club') }}" style="{{ navLink }}">🏟️ Mon club</a>
-            <a href="{{ path('app_logout') }}" style="{{ navLink }} color: #94a3b8;" title="Se déconnecter ({{ app.user.displayName }})">Déconnexion</a>
+            <a href="{{ path('app_club') }}" class="nav-link">
+                <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.6" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M18 18.72a9.094 9.094 0 0 0 3.741-.479 3 3 0 0 0-4.682-2.72m.94 3.198.001.031c0 .225-.012.447-.037.666A11.944 11.944 0 0 1 12 21c-2.17 0-4.207-.576-5.963-1.584A6.062 6.062 0 0 1 6 18.719m12 0a5.971 5.971 0 0 0-.941-3.197m0 0A5.995 5.995 0 0 0 12 12.75a5.995 5.995 0 0 0-5.058 2.772m0 0a3 3 0 0 0-4.681 2.72 8.986 8.986 0 0 0 3.74.477m.94-3.197a5.971 5.971 0 0 0-.94 3.197M15 6.75a3 3 0 1 1-6 0 3 3 0 0 1 6 0Zm6 3a2.25 2.25 0 1 1-4.5 0 2.25 2.25 0 0 1 4.5 0Zm-13.5 0a2.25 2.25 0 1 1-4.5 0 2.25 2.25 0 0 1 4.5 0Z" /></svg>
+                Mon club
+            </a>
+            <a href="{{ path('app_logout') }}" class="nav-link" title="Se déconnecter ({{ app.user.displayName }})">Déconnexion</a>
         {% else %}
-            <a href="{{ path('app_login') }}" style="{{ navLink }}">Connexion</a>
+            <a href="{{ path('app_login') }}" class="nav-link">
+                <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.6" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M15.75 6a3.75 3.75 0 1 1-7.5 0 3.75 3.75 0 0 1 7.5 0ZM4.501 20.118a7.5 7.5 0 0 1 14.998 0A17.933 17.933 0 0 1 12 21.75c-2.676 0-5.216-.584-7.499-1.632Z" /></svg>
+                Connexion
+            </a>
         {% endif %}
     </nav>
 </header>

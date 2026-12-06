@@ -1,0 +1,284 @@
+{#
+    Feuille de match PDF (Dompdf) — déclinaison « impression » du design MyVolley :
+    fond blanc, couleurs d'équipe de l'app (équipe 1 = rouge, équipe 2 = bleu), accent volt.
+    Dompdf ne gère ni flexbox ni les variables CSS : mise en page en tableaux, couleurs en dur.
+    Les pages enfants (match / match_no_spoil) ne définissent que le bloc des statistiques.
+#}
+{% set team1 = teams[0] %}
+{% set team2 = teams[1] %}
+{% set setsTeam1 = manches|filter(m => m.winnerTeam and m.winnerTeam.id == team1.id)|length %}
+{% set setsTeam2 = manches|filter(m => m.winnerTeam and m.winnerTeam.id == team2.id)|length %}
+{% set typeCodes = { ace: 'S', attack: 'A', block: 'B', fault: 'F', fault_service: 'FS', fault_attack: 'FA' } %}
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <style>
+        /* Marges haut/bas pour les pages suivantes ; le bandeau et le pied de page débordent dans ces marges */
+        @page { margin: 30px 0 46px; }
+        @font-face {
+            font-family: 'Barlow Condensed';
+            font-style: normal;
+            font-weight: bold;
+            src: url('{{ fontDir }}/barlow-condensed/BarlowCondensed-Bold.ttf') format('truetype');
+        }
+        body {
+            font-family: Helvetica, Arial, sans-serif;
+            font-size: 10px;
+            color: #0E1526;
+            margin: 0;
+        }
+        .page { padding: 0 32px 48px; }
+        .display { font-family: 'Barlow Condensed', Helvetica, sans-serif; font-weight: bold; text-transform: uppercase; letter-spacing: 0.1px; }
+        .caps { font-size: 7.5px; font-weight: bold; text-transform: uppercase; letter-spacing: 0.9px; color: #5B6B88; }
+        .muted { color: #5B6B88; }
+        .home { color: #E8384B; }
+        .away { color: #2F6FE4; }
+
+        /* ── Bandeau ── */
+        .band { background: #070B14; color: #F1F5F9; padding: 18px 32px; margin: -30px 0 22px; }
+        .band table { width: 100%; border-collapse: collapse; }
+        .logo-mark {
+            display: inline-block; width: 22px; height: 22px; line-height: 22px;
+            background: #D7FF3A; color: #0A0F1A; border-radius: 5px;
+            text-align: center; font-size: 12px; font-weight: bold; vertical-align: middle;
+            font-family: 'Barlow Condensed', Helvetica, sans-serif;
+        }
+        .logo-word { font-family: 'Barlow Condensed', Helvetica, sans-serif; font-size: 19px; font-weight: bold; letter-spacing: 0.2px; vertical-align: middle; margin-left: 6px; }
+        .logo-word span { color: #D7FF3A; }
+        .band-title { text-align: right; }
+        .band-title .t { font-family: 'Barlow Condensed', Helvetica, sans-serif; font-size: 17px; font-weight: bold; text-transform: uppercase; letter-spacing: 0.3px; }
+        .band-title .d { font-size: 9px; color: #94A3B8; margin-top: 2px; }
+
+        /* ── Tableau de score ── */
+        .scoreboard { width: 100%; border-collapse: separate; border-spacing: 8px 0; margin: 0 -8px 14px; }
+        .scoreboard td { vertical-align: middle; }
+        .team-box { width: 38%; padding: 12px 14px; border-radius: 10px; }
+        .team-box.home { background: #FFECEE; border: 1px solid #F7B8BF; }
+        .team-box.away { background: #EAF1FF; border: 1px solid #B9CFF7; text-align: right; }
+        .team-name { font-size: 19px; margin-top: 3px; }
+        .team-box.home .team-name { color: #B4142A; }
+        .team-box.away .team-name { color: #1D4FB8; }
+        .winner {
+            display: inline-block; margin-top: 6px;
+            background: #D7FF3A; color: #0A0F1A;
+            font-size: 7.5px; font-weight: bold; text-transform: uppercase; letter-spacing: 0.8px;
+            padding: 2px 7px; border-radius: 8px;
+        }
+        .sets-box { text-align: center; }
+        .sets { font-size: 50px; line-height: 1; }
+        .sets .sep { color: #C3CAD8; font-size: 30px; }
+
+        /* ── Résumé des manches ── */
+        .set-chips { text-align: center; margin-bottom: 18px; }
+        .chip {
+            display: inline-block; margin: 0 2px 4px;
+            padding: 3px 8px; border-radius: 9px;
+            background: #F3F5F9; border: 1px solid #E2E6EE;
+            font-size: 9px; font-weight: bold;
+        }
+        .chip .n { font-size: 7.5px; color: #5B6B88; margin-right: 4px; }
+        .dot { display: inline-block; width: 6px; height: 6px; border-radius: 3px; margin-right: 4px; }
+        .dot.home { background: #E8384B; }
+        .dot.away { background: #2F6FE4; }
+
+        /* ── Titres de section ── */
+        .section-title {
+            font-family: 'Barlow Condensed', Helvetica, sans-serif;
+            font-size: 16px; font-weight: bold; text-transform: uppercase; letter-spacing: 0.2px;
+            padding: 0 0 5px 9px; margin: 18px 0 9px;
+            border-left: 4px solid #0E1526; border-bottom: 1px solid #E2E6EE;
+            page-break-after: avoid;
+        }
+        .stats-block { page-break-inside: avoid; }
+        .section-title.home { border-left-color: #E8384B; color: #B4142A; }
+        .section-title.away { border-left-color: #2F6FE4; color: #1D4FB8; }
+
+        /* ── Déroulement ── */
+        .manche-block { border: 1px solid #E2E6EE; border-radius: 10px; padding: 10px 12px; margin-bottom: 10px; page-break-inside: avoid; }
+        .manche-head { width: 100%; border-collapse: collapse; margin-bottom: 8px; }
+        .manche-head td { vertical-align: middle; }
+        .manche-name { font-size: 15px; width: 74px; }
+        .score-pill {
+            display: inline-block; min-width: 26px; text-align: center;
+            padding: 3px 6px; border-radius: 6px;
+            color: #FFFFFF; font-size: 14px; font-weight: bold;
+            font-family: 'Barlow Condensed', Helvetica, sans-serif;
+        }
+        .score-pill.home { background: #E8384B; }
+        .score-pill.away { background: #2F6FE4; }
+        .manche-winner { text-align: right; font-size: 9px; color: #5B6B88; }
+        .manche-winner strong { color: #0E1526; }
+
+        .timeline { line-height: 1; }
+        .point-cell { display: inline-block; width: 17px; text-align: center; vertical-align: top; margin: 0 2px 6px 0; }
+        .point-number {
+            display: block; width: 17px; height: 17px; line-height: 17px;
+            border-radius: 4px; color: #FFFFFF; font-size: 7.5px; font-weight: bold; text-align: center;
+        }
+        .point-number.home { background: #E8384B; }
+        .point-number.away { background: #2F6FE4; }
+        .point-type { display: block; font-size: 6.5px; font-weight: bold; margin-top: 2px; }
+        .server {
+            display: inline-block; vertical-align: top; margin: 3px 4px 6px 0;
+            padding: 2px 6px; border-radius: 7px;
+            background: #F1FFC2; border: 1px solid #C9EE2E; color: #3D4A0A;
+            font-size: 6.5px; font-weight: bold;
+        }
+
+        /* ── Statistiques ── */
+        .stats-table { width: 100%; border-collapse: collapse; margin-bottom: 6px; }
+        .stats-table th {
+            padding: 6px 6px; text-align: center;
+            font-size: 7px; font-weight: bold; text-transform: uppercase; letter-spacing: 0.6px; color: #5B6B88;
+            border-bottom: 1.5px solid #0E1526;
+        }
+        .stats-table th.group-points { background: #EDFBF5; color: #0F7A55; }
+        .stats-table th.group-faults { background: #FFF1F0; color: #B42318; }
+        .stats-table th:first-child { text-align: left; }
+        .stats-table td { padding: 5px 6px; border-bottom: 1px solid #EDF0F5; font-size: 9.5px; text-align: center; }
+        .stats-table td:first-child { text-align: left; font-weight: bold; }
+        .stats-table tr.alt td { background: #F8F9FC; }
+        .stats-table td.total { font-weight: bold; background: #EDFBF5; color: #0F7A55; }
+        .stats-table td.total-faults { font-weight: bold; background: #FFF1F0; color: #B42318; }
+        .stats-table td.na { color: #C3CAD8; }
+        .stats-table tr.opponent td { background: #FFF7F6; color: #B42318; }
+        .stats-table tr.opponent td:first-child { font-weight: normal; font-style: italic; color: #5B6B88; }
+
+        /* ── Légende & pied de page ── */
+        .legend { margin-top: 16px; padding: 8px 12px; border-radius: 8px; background: #F3F5F9; font-size: 8.5px; color: #5B6B88; }
+        .legend strong { color: #0E1526; }
+        .footer {
+            position: fixed; bottom: -36px; left: 0; right: 0; height: 28px; line-height: 28px;
+            padding: 0 32px; border-top: 1px solid #E2E6EE;
+            font-size: 7.5px; color: #8A96AD;
+        }
+        .footer .r { float: right; }
+    </style>
+</head>
+<body>
+
+    <div class="footer">
+        <span class="r">{{ team1.name }} – {{ team2.name }} · {{ game.createdAt|date('d/m/Y') }}</span>
+        Généré avec <strong style="color: #0E1526;">MY<span style="color: #6E8A00;">VOLLEY</span></strong>
+    </div>
+
+    {# ── Bandeau ── #}
+    <div class="band">
+        <table>
+            <tr>
+                <td>
+                    <span class="logo-mark">MV</span><span class="logo-word">MY<span>VOLLEY</span></span>
+                </td>
+                <td class="band-title">
+                    <div class="t">{% block sheet_title %}Feuille de match{% endblock %}</div>
+                    <div class="d">{{ game.createdAt|date('d/m/Y à H:i') }} · {{ team1.courtSize }} v {{ team2.courtSize }}</div>
+                </td>
+            </tr>
+        </table>
+    </div>
+
+    <div class="page">
+
+        {# ── Tableau de score ── #}
+        <table class="scoreboard">
+            <tr>
+                <td class="team-box home">
+                    <div class="caps home">Équipe 1</div>
+                    <div class="team-name display">{{ team1.name }}</div>
+                    {% if game.winnerTeam and game.winnerTeam.id == team1.id %}<span class="winner">Vainqueur</span>{% endif %}
+                </td>
+                <td class="sets-box">
+                    <div class="caps" style="margin-bottom: 4px;">Sets</div>
+                    <div class="sets display">
+                        <span class="home">{{ setsTeam1 }}</span>
+                        <span class="sep">–</span>
+                        <span class="away">{{ setsTeam2 }}</span>
+                    </div>
+                </td>
+                <td class="team-box away">
+                    <div class="caps away">Équipe 2</div>
+                    <div class="team-name display">{{ team2.name }}</div>
+                    {% if game.winnerTeam and game.winnerTeam.id == team2.id %}<span class="winner">Vainqueur</span>{% endif %}
+                </td>
+            </tr>
+        </table>
+
+        {# ── Résumé des manches ── #}
+        <div class="set-chips">
+            {% for manche in manches %}
+                {% set mp = pointsByManche[manche.id] ?? [] %}
+                {% if mp|length > 0 %}
+                    <span class="chip">
+                        <span class="n">S{{ manche.number }}</span>
+                        {% if manche.winnerTeam %}<span class="dot {{ manche.winnerTeam.id == team1.id ? 'home' : 'away' }}"></span>{% endif %}
+                        {{ mp|filter(p => p.team.id == team1.id)|length }}–{{ mp|filter(p => p.team.id == team2.id)|length }}
+                    </span>
+                {% endif %}
+            {% endfor %}
+        </div>
+
+        {# ── Déroulement par manche ── #}
+        <div class="section-title">Déroulement du match</div>
+
+        {% for manche in manches %}
+            {% set manchePoints = pointsByManche[manche.id] ?? [] %}
+            {% if manchePoints|length > 0 %}
+                {% set score1 = manchePoints|filter(p => p.team.id == team1.id)|length %}
+                {% set score2 = manchePoints|filter(p => p.team.id == team2.id)|length %}
+
+                <div class="manche-block">
+                    <table class="manche-head">
+                        <tr>
+                            <td class="manche-name display">Manche {{ manche.number }}</td>
+                            <td style="width: 90px;">
+                                <span class="score-pill home">{{ score1 }}</span>
+                                <span class="score-pill away">{{ score2 }}</span>
+                            </td>
+                            <td class="manche-winner">
+                                {% if manche.winnerTeam %}Gagnée par <strong>{{ manche.winnerTeam.name }}</strong>{% else %}En cours{% endif %}
+                            </td>
+                        </tr>
+                    </table>
+
+                    <div class="timeline">
+                        {% set cumul1 = 0 %}
+                        {% set cumul2 = 0 %}
+                        {% set lastServer = null %}
+                        {% for point in manchePoints %}
+                            {# Comparaison par joueur (et non par nom) : deux serveurs homonymes restent distincts #}
+                            {% if point.server and point.server.id != lastServer %}
+                                <span class="server">Service · {{ point.server.name }}</span>
+                                {% set lastServer = point.server.id %}
+                            {% endif %}
+                            {% if point.team.id == team1.id %}
+                                {% set cumul1 = cumul1 + 1 %}
+                                <span class="point-cell">
+                                    <span class="point-number home">{{ cumul1 }}</span>
+                                    <span class="point-type home">{{ typeCodes[point.type] ?? '' }}</span>
+                                </span>
+                            {% else %}
+                                {% set cumul2 = cumul2 + 1 %}
+                                <span class="point-cell">
+                                    <span class="point-number away">{{ cumul2 }}</span>
+                                    <span class="point-type away">{{ typeCodes[point.type] ?? '' }}</span>
+                                </span>
+                            {% endif %}
+                        {% endfor %}
+                    </div>
+                </div>
+            {% endif %}
+        {% endfor %}
+
+        {# ── Statistiques (propres à chaque variante) ── #}
+        {% block stats %}{% endblock %}
+
+        {# ── Légende ── #}
+        <div class="legend">
+            <strong>Légende</strong> &nbsp;·&nbsp; S = Ace &nbsp;·&nbsp; A = Attaque &nbsp;·&nbsp; B = Block &nbsp;·&nbsp; F = Faute &nbsp;·&nbsp; FS = Faute de service &nbsp;·&nbsp; FA = Faute d'attaque
+            {% block legend_extra %}{% endblock %}
+        </div>
+
+    </div>
+</body>
+</html>
