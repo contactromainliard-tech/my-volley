@@ -13,6 +13,7 @@
 <p class="page-subtitle">Configure le format et les équipes.</p>
 
 <form method="post" action="{{ path('app_game_create') }}">
+    <input type="hidden" name="_token" value="{{ csrf_token('game_create') }}">
 
     {% include 'game/_format.html.twig' %}
 

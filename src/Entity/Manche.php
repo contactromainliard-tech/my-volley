@@ -10,6 +10,9 @@ use Doctrine\ORM\Mapping as ORM;
 #[ORM\Entity(repositoryClass: MancheRepository::class)]
 class Manche
 {
+    public const STATUS_IN_PROGRESS = 'in_progress';
+    public const STATUS_FINISHED    = 'finished';
+
     #[ORM\Id]
     #[ORM\GeneratedValue]
     #[ORM\Column]
@@ -28,7 +31,7 @@ class Manche
     #[ORM\Column]
     private ?int $score_team2 = null;
 
-    #[ORM\ManyToOne(inversedBy: 'manches')]
+    #[ORM\ManyToOne]
     #[ORM\JoinColumn(nullable: true)]
     private ?Team $winnerTeam = null;
 
@@ -39,9 +42,10 @@ class Manche
      * @var Collection<int, Point>
      */
     #[ORM\OneToMany(targetEntity: Point::class, mappedBy: 'manche', orphanRemoval: true)]
+    #[ORM\OrderBy(['sequence_number' => 'ASC', 'id' => 'ASC'])]
     private Collection $points;
 
-    #[ORM\ManyToOne(inversedBy: 'startingServices')]
+    #[ORM\ManyToOne]
     private ?Team $startingServiceTeam = null;
 
     public function __construct()
@@ -54,12 +58,6 @@ class Manche
         return $this->id;
     }
 
-    public function setId(int $id): static
-    {
-        $this->id = $id;
-
-        return $this;
-    }
 
     public function getGame(): ?Game
     {
@@ -173,5 +171,46 @@ class Manche
         $this->startingServiceTeam = $startingServiceTeam;
 
         return $this;
+    }
+
+    // Nouveau set à 0-0, rattaché au match
+    public static function start(Game $game, int $number, ?Team $startingServiceTeam = null): self
+    {
+        $manche = (new self())
+            ->setNumber($number)
+            ->setScoreTeam1(0)
+            ->setScoreTeam2(0)
+            ->setStatus(self::STATUS_IN_PROGRESS)
+            ->setStartingServiceTeam($startingServiceTeam);
+        $game->addManche($manche);
+
+        return $manche;
+    }
+
+    // ── État du set ────────────────────────────────────────────────────────
+
+    public function isFinished(): bool
+    {
+        return $this->status === self::STATUS_FINISHED;
+    }
+
+    /**
+     * Points non annulés, dans l'ordre du jeu
+     *
+     * @return Collection<int, Point>
+     */
+    public function getActivePoints(): Collection
+    {
+        return $this->points->filter(fn(Point $p) => !$p->isCancelled());
+    }
+
+    public function getLastActivePoint(): ?Point
+    {
+        return $this->getActivePoints()->last() ?: null;
+    }
+
+    public function countPointsFor(?Team $team): int
+    {
+        return $team ? $this->getActivePoints()->filter(fn(Point $p) => $p->getTeam() === $team)->count() : 0;
     }
 }

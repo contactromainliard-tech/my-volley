@@ -2,76 +2,51 @@
 
 namespace App\Controller;
 
-use App\Entity\Game;
-use App\Entity\Team;
-use App\Entity\Player;
-use App\Entity\Point;
-use App\Entity\GamePlayer;
-use App\Entity\Manche;
-use Doctrine\ORM\EntityManagerInterface;
 use Dompdf\Dompdf;
 use Dompdf\Options;
-use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
-use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
 
-
-final class PdfController extends AbstractController
+// Feuille de match PDF, avec ou sans les fautes nominatives
+final class PdfController extends AbstractGameController
 {
     #[Route('/game/{gameId}/pdf', name: 'app_game_pdf', methods: ['GET'])]
-    public function generatePdf(int $gameId, Request $request, EntityManagerInterface $entityManager): Response
+    public function generate(int $gameId, Request $request): Response
     {
         $spoil = $request->query->getBoolean('spoil', true);
-
-        $game = $entityManager->getRepository(Game::class)->find($gameId);
-        $gameScores = $entityManager->getRepository(Manche::class)->findBy(['game' => $gameId]);
-        $gamePlayers = $entityManager->getRepository(GamePlayer::class)->findBy(['game' => $gameId]);
-        $gameTeam = $entityManager->getRepository(Team::class)->findBy(['game' => $gameId]);
-
-        $points = [];
-        foreach ($gameScores as $manche) {
-            $manchePoints = $entityManager->getRepository(Point::class)->findBy([
-                'manche'       => $manche,
-                'is_cancelled' => false,
-            ]);
-            $points = array_merge($points, $manchePoints);
+        $game = $this->findGame($gameId);
+        $team1 = $game->getTeam1();
+        $team2 = $game->getTeam2();
+        if (!$team1 || !$team2) {
+            throw $this->createNotFoundException('Match incomplet');
         }
 
+        // Points non annulés, par set et au total (relations déjà chargées : pas de requête par set)
         $pointsByManche = [];
-        foreach ($gameScores as $manche) {
-            $manchePoints = $entityManager->getRepository(Point::class)->findBy([
-                'manche'       => $manche,
-                'is_cancelled' => false,
-            ], ['sequence_number' => 'ASC']);
-            $pointsByManche[$manche->getId()] = $manchePoints;
+        $points = [];
+        foreach ($game->getManches() as $manche) {
+            $pointsByManche[$manche->getId()] = $manche->getActivePoints()->getValues();
+            array_push($points, ...$pointsByManche[$manche->getId()]);
         }
 
-        // IDs des joueurs par équipe
-        $team1PlayerIds = [];
-        $team2PlayerIds = [];
-        foreach ($gamePlayers as $gp) {
-            if ($gp->getTeam()->getId() === $gameTeam[0]->getId()) {
-                $team1PlayerIds[] = $gp->getPlayer()->getId();
-            } else {
-                $team2PlayerIds[] = $gp->getPlayer()->getId();
-            }
+        // Identifiants des joueurs de chaque équipe
+        $playerIds = [$team1->getId() => [], $team2->getId() => []];
+        foreach ($game->getGamePlayers() as $gamePlayer) {
+            $playerIds[$gamePlayer->getTeam()->getId()][] = $gamePlayer->getPlayer()->getId();
         }
 
-        $template = $spoil ? 'pdf/match.html.twig' : 'pdf/match_no_spoil.html.twig';
-
-        $html = $this->renderView($template, [
+        $html = $this->renderView($spoil ? 'pdf/match.html.twig' : 'pdf/match_no_spoil.html.twig', [
             // Chemin des polices embarquées (Barlow Condensed), lu par les @font-face du PDF
-            'fontDir'        => str_replace('\\', '/', $this->getParameter('kernel.project_dir')).'/public/fonts',
+            'fontDir'        => $this->fontDir(),
             'game'           => $game,
-            'teams'          => $gameTeam,
-            'manches'        => $gameScores,
-            'players'        => $gamePlayers,
+            'teams'          => [$team1, $team2],
+            'manches'        => $game->getManches()->getValues(),
+            'players'        => $game->getGamePlayers()->getValues(),
             'points'         => $points,
             'pointsByManche' => $pointsByManche,
-            'team1PlayerIds' => $team1PlayerIds,
-            'team2PlayerIds' => $team2PlayerIds,
+            'team1PlayerIds' => $playerIds[$team1->getId()],
+            'team2PlayerIds' => $playerIds[$team2->getId()],
         ]);
 
         $dompdf = new Dompdf($this->dompdfOptions());
@@ -79,34 +54,30 @@ final class PdfController extends AbstractController
         $dompdf->setPaper('A4', 'portrait');
         $dompdf->render();
 
-        $filename = $spoil ? 'feuille-match-' : 'feuille-match-sans-fautes-';
+        $filename = ($spoil ? 'feuille-match-' : 'feuille-match-sans-fautes-') . $game->getId() . '.pdf';
 
-        return new Response(
-            $dompdf->output(),
-            200,
-            [
-                'Content-Type'        => 'application/pdf',
-                'Content-Disposition' => 'attachment; filename="'.$filename.$gameId.'.pdf"',
-            ]
-        );
+        return new Response($dompdf->output(), 200, [
+            'Content-Type'        => 'application/pdf',
+            'Content-Disposition' => 'attachment; filename="' . $filename . '"',
+        ]);
     }
 
-    /**
-     * Dompdf peut lire les polices du site (public/fonts) et met leurs métriques en cache dans var/dompdf.
-     */
+    private function fontDir(): string
+    {
+        return str_replace('\\', '/', $this->getParameter('kernel.project_dir')) . '/public/fonts';
+    }
+
+    // Dompdf ne peut lire que les polices du site (public/fonts) et met leurs métriques en cache dans var/dompdf
     private function dompdfOptions(): Options
     {
-        $projectDir = $this->getParameter('kernel.project_dir');
-        $fontCache  = $projectDir.'/var/dompdf';
+        $fontCache = $this->getParameter('kernel.project_dir') . '/var/dompdf';
         if (!is_dir($fontCache)) {
             mkdir($fontCache, 0775, true);
         }
 
-        $options = new Options();
-        $options->setChroot([$projectDir.'/public/fonts']);
-        $options->setFontDir($fontCache);
-        $options->setFontCache($fontCache);
-
-        return $options;
+        return (new Options())
+            ->setChroot([$this->fontDir()])
+            ->setFontDir($fontCache)
+            ->setFontCache($fontCache);
     }
 }

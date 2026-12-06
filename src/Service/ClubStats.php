@@ -14,9 +14,6 @@ use Doctrine\ORM\QueryBuilder;
 // Statistiques cumulées sur tous les matchs d'un club (points non annulés uniquement)
 final class ClubStats
 {
-    public const SCORING_TYPES = ['ace', 'attack', 'block'];
-    public const FAULT_TYPES   = ['fault', 'fault_service', 'fault_attack'];
-
     public function __construct(private EntityManagerInterface $entityManager)
     {
     }
@@ -228,7 +225,7 @@ final class ClubStats
     {
         return array_merge(
             ['player' => $player, 'played' => 0, 'wins' => 0, 'served' => 0, 'serve_won' => 0],
-            array_fill_keys([...self::SCORING_TYPES, ...self::FAULT_TYPES], 0),
+            array_fill_keys([...Point::SCORING_TYPES, ...Point::FAULT_TYPES], 0),
         );
     }
 
@@ -244,8 +241,8 @@ final class ClubStats
 
     private function withTotals(array $line): array
     {
-        $line['points'] = array_sum(array_map(fn($t) => $line[$t], self::SCORING_TYPES));
-        $line['faults'] = array_sum(array_map(fn($t) => $line[$t], self::FAULT_TYPES));
+        $line['points'] = array_sum(array_map(fn($t) => $line[$t], Point::SCORING_TYPES));
+        $line['faults'] = array_sum(array_map(fn($t) => $line[$t], Point::FAULT_TYPES));
         $line['balance'] = $line['points'] - $line['faults'];
         $line['serve_rate'] = self::percent($line['serve_won'], $line['served']);
         // Part des actions décisives du joueur qui ont rapporté un point plutôt qu'une faute

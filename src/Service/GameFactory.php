@@ -24,7 +24,7 @@ final class GameFactory
     {
         $game = new Game();
         $game->setCreatedAt(new \DateTime());
-        $game->setStatus('in_progress');
+        $game->setStatus(Game::STATUS_IN_PROGRESS);
         $game->setClub($club);
         $game->setSetPoints(max(1, min(99, $request->request->getInt('set_points', 25))));
         $game->setDecisiveSetPoints(max(1, min(99, $request->request->getInt('decisive_set_points', 15))));
@@ -37,13 +37,12 @@ final class GameFactory
     // À appeler dans l'ordre : la première équipe ajoutée est l'équipe 1
     public function addTeam(Game $game, string $name, int $courtSize, ?ClubTeam $clubTeam = null): Team
     {
-        $team = new Team();
-        $team->setName($name);
-        $team->setGame($game);
-        $team->setCourtSize(max(1, min(6, $courtSize)));
-        $team->setClubTeam($clubTeam);
+        $team = (new Team())
+            ->setName($name)
+            ->setCourtSize($courtSize)
+            ->setClubTeam($clubTeam);
+        $game->addTeam($team);
         $this->entityManager->persist($team);
-        $game->getTeams()->add($team);
 
         return $team;
     }
@@ -58,12 +57,14 @@ final class GameFactory
         foreach (array_values($players) as $index => $player) {
             $this->entityManager->persist($player);
 
-            $gamePlayer = new GamePlayer();
-            $gamePlayer->setGame($game);
-            $gamePlayer->setTeam($team);
-            $gamePlayer->setPlayer($player);
-            $gamePlayer->setIsOnCourt($index < $team->getCourtSize());
-            $gamePlayer->setPosition($index < $team->getCourtSize() ? $index + 1 : null);
+            $onCourt = $index < $team->getCourtSize();
+            $gamePlayer = (new GamePlayer())
+                ->setPlayer($player)
+                ->setIsOnCourt($onCourt)
+                ->setPosition($onCourt ? $index + 1 : null);
+            $game->addGamePlayer($gamePlayer);
+            $team->addGamePlayer($gamePlayer);
+            $player->addGamePlayer($gamePlayer);
             $this->entityManager->persist($gamePlayer);
         }
     }
@@ -99,13 +100,7 @@ final class GameFactory
     // Crée le premier set et enregistre le tout
     public function start(Game $game): void
     {
-        $manche = new Manche();
-        $manche->setGame($game);
-        $manche->setNumber(1);
-        $manche->setScoreTeam1(0);
-        $manche->setScoreTeam2(0);
-        $manche->setStatus('in_progress');
-        $this->entityManager->persist($manche);
+        $this->entityManager->persist(Manche::start($game, 1));
 
         $this->entityManager->flush();
     }

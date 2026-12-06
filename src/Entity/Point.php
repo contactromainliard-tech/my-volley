@@ -4,11 +4,16 @@ namespace App\Entity;
 
 use App\Repository\PointRepository;
 use Doctrine\ORM\Mapping as ORM;
-use App\Entity\Player;
 
 #[ORM\Entity(repositoryClass: PointRepository::class)]
 class Point
 {
+    // Point gagné par l'équipe grâce à l'un de ses joueurs
+    public const SCORING_TYPES = ['ace', 'attack', 'block'];
+    // Point gagné sur une faute d'un joueur adverse
+    public const FAULT_TYPES = ['fault', 'fault_service', 'fault_attack'];
+    public const TYPES = [...self::SCORING_TYPES, ...self::FAULT_TYPES];
+
     #[ORM\Id]
     #[ORM\GeneratedValue]
     #[ORM\Column]
@@ -18,7 +23,7 @@ class Point
     #[ORM\JoinColumn(nullable: false)]
     private ?Manche $manche = null;
 
-    #[ORM\ManyToOne(inversedBy: 'points')]
+    #[ORM\ManyToOne]
     #[ORM\JoinColumn(nullable: false)]
     private ?Team $team = null;
 
@@ -50,12 +55,6 @@ class Point
         return $this->id;
     }
 
-    public function setId(int $id): static
-    {
-        $this->id = $id;
-
-        return $this;
-    }
 
     public function getManche(): ?Manche
     {
@@ -162,4 +161,18 @@ public function setServer(?Player $server): static
     $this->server = $server;
     return $this;
 }
+
+    public static function isFaultType(string $type): bool
+    {
+        return in_array($type, self::FAULT_TYPES, true);
+    }
+
+    // Annulation (bouton « Annuler ») : le point reste en base pour l'historique
+    public function cancel(): static
+    {
+        $this->is_cancelled = true;
+        $this->cancelled_at = new \DateTime();
+
+        return $this;
+    }
 }

@@ -771,7 +771,7 @@
     }
 
     function rollback() {
-        fetch(`/game/${gameId}/rollback`, { method: 'POST' }).then(r => r.json()).then(data => updateScore(data));
+        fetch(`/game/${gameId}/rollback`, { method: 'POST', headers: { 'Content-Type': 'application/json' } }).then(r => r.json()).then(data => updateScore(data));
     }
 
     function openStats() {
@@ -1075,10 +1075,9 @@
     function continueMatch() {
         fetch(`/game/${gameId}/continue`, { method: 'POST', headers: { 'Content-Type': 'application/json' } })
         .then(r => r.json()).then(data => {
-            mancheId = data.manche_id;
-            document.getElementById('manche-number').textContent = data.manche_number;
+            // Même mise à jour qu'après un point : nouveau set, score à 0, service alterné, composition
             document.getElementById('modal-end-game').classList.add('hidden');
-            openLineup();
+            updateScore(data);
         });
     }
 

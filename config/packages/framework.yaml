@@ -4,7 +4,11 @@ framework:
     csrf_protection: true
 
     # Note that the session will be started ONLY if you read or write from it.
-    session: true
+    # Cookie de session illisible en JavaScript, non envoyé depuis un autre site, et sécurisé en HTTPS
+    session:
+        cookie_httponly: true
+        cookie_samesite: lax
+        cookie_secure: auto
 
     #esi: true
     #fragments: true

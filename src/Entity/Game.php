@@ -10,6 +10,9 @@ use Doctrine\ORM\Mapping as ORM;
 #[ORM\Entity(repositoryClass: GameRepository::class)]
 class Game
 {
+    public const STATUS_IN_PROGRESS = 'in_progress';
+    public const STATUS_FINISHED    = 'finished';
+
     #[ORM\Id]
     #[ORM\GeneratedValue]
     #[ORM\Column]
@@ -25,9 +28,10 @@ class Game
      * @var Collection<int, Team>
      */
     #[ORM\OneToMany(targetEntity: Team::class, mappedBy: 'game', orphanRemoval: true)]
+    #[ORM\OrderBy(['id' => 'ASC'])]
     private Collection $teams;
 
-    #[ORM\ManyToOne(inversedBy: 'games')]
+    #[ORM\ManyToOne]
     private ?Team $winnerTeam = null;
 
     /**
@@ -40,9 +44,10 @@ class Game
      * @var Collection<int, Manche>
      */
     #[ORM\OneToMany(targetEntity: Manche::class, mappedBy: 'game', orphanRemoval: true)]
+    #[ORM\OrderBy(['number' => 'ASC'])]
     private Collection $manches;
 
-    #[ORM\ManyToOne(inversedBy: 'games_service')]
+    #[ORM\ManyToOne]
     #[ORM\JoinColumn(nullable: true)]
     private ?Team $serviceTeam = null;
 
@@ -72,12 +77,6 @@ class Game
         return $this->id;
     }
 
-    public function setId(int $id): static
-    {
-        $this->id = $id;
-
-        return $this;
-    }
 
     public function getCreatedAt(): ?\DateTime
     {
@@ -263,5 +262,68 @@ class Game
         $this->serviceTeam = $serviceTeam;
 
         return $this;
+    }
+
+    // ── Règles et état du match ────────────────────────────────────────────
+
+    public function getTeam1(): ?Team
+    {
+        return $this->teams->first() ?: null;
+    }
+
+    public function getTeam2(): ?Team
+    {
+        return $this->teams->count() > 1 ? $this->teams->last() : null;
+    }
+
+    // Vrai si l'équipe est l'une des deux équipes de ce match
+    public function hasTeam(?Team $team): bool
+    {
+        return $team !== null && $team->getGame() === $this;
+    }
+
+    public function hasManche(?Manche $manche): bool
+    {
+        return $manche !== null && $manche->getGame() === $this;
+    }
+
+    // Participation d'un joueur à ce match (éventuellement dans une équipe donnée)
+    public function findGamePlayer(?Player $player, ?Team $team = null): ?GamePlayer
+    {
+        foreach ($this->gamePlayers as $gamePlayer) {
+            if ($gamePlayer->getPlayer() === $player && ($team === null || $gamePlayer->getTeam() === $team)) {
+                return $gamePlayer;
+            }
+        }
+
+        return null;
+    }
+
+    // Set en cours, ou null si le match est terminé
+    public function getCurrentManche(): ?Manche
+    {
+        foreach ($this->manches as $manche) {
+            if (!$manche->isFinished()) {
+                return $manche;
+            }
+        }
+
+        return null;
+    }
+
+    // Set affiché sur le tableau de marque : celui en cours, sinon le dernier joué
+    public function getDisplayedManche(): ?Manche
+    {
+        return $this->getCurrentManche() ?? ($this->manches->last() ?: null);
+    }
+
+    public function countSetsWon(?Team $team): int
+    {
+        return $team ? $this->manches->filter(fn(Manche $m) => $m->getWinnerTeam() === $team)->count() : 0;
+    }
+
+    public function isFinished(): bool
+    {
+        return $this->status === self::STATUS_FINISHED;
     }
 }

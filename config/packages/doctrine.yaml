@@ -27,8 +27,8 @@ doctrine:
 when@test:
     doctrine:
         dbal:
-            # "TEST_TOKEN" is typically set by ParaTest
-            dbname_suffix: '_test%env(default::TEST_TOKEN)%'
+            # Base SQLite dédiée aux tests (voir .env.test)
+            server_version: '3.45'
 
 when@prod:
     doctrine:

@@ -27,6 +27,10 @@ security:
                 secret: '%kernel.secret%'
                 lifetime: 2592000 # 30 jours
                 always_remember_me: true
+                # Mêmes protections que le cookie de session
+                secure: auto
+                httponly: true
+                samesite: lax
 
     # Les pages de match restent publiques (match rapide sans compte)
     # Note: Only the *first* access control that matches will be used
