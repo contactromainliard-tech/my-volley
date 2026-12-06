@@ -13,10 +13,16 @@ class Game
     public const STATUS_IN_PROGRESS = 'in_progress';
     public const STATUS_FINISHED    = 'finished';
 
+    // Identifiant public utilisé dans les adresses : 96 bits aléatoires, impossible à deviner ou à parcourir
+    public const PUBLIC_ID_PATTERN = '[0-9a-f]{24}';
+
     #[ORM\Id]
     #[ORM\GeneratedValue]
     #[ORM\Column]
     private ?int $id = null;
+
+    #[ORM\Column(length: 24, unique: true)]
+    private string $publicId;
 
     #[ORM\Column]
     private ?\DateTime $created_at = null;
@@ -67,6 +73,7 @@ class Game
 
     public function __construct()
     {
+        $this->publicId = bin2hex(random_bytes(12));
         $this->teams = new ArrayCollection();
         $this->gamePlayers = new ArrayCollection();
         $this->manches = new ArrayCollection();
@@ -75,6 +82,11 @@ class Game
     public function getId(): ?int
     {
         return $this->id;
+    }
+
+    public function getPublicId(): string
+    {
+        return $this->publicId;
     }
 
 

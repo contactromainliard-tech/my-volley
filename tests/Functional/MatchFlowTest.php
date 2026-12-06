@@ -13,9 +13,9 @@ final class MatchFlowTest extends FunctionalTestCase
     public function testFullMatchThroughTheApi(): void
     {
         $game = $this->createGame(null, 2, ['set_points' => 3, 'decisive_set_points' => 2, 'sets_to_win' => 2]);
-        $id = $game->getId();
+        $id = $game->getPublicId();
 
-        $response = $this->postJson('/game/service', ['game_id' => $id, 'service_team_id' => $game->getTeam1()->getId()]);
+        $response = $this->postJson("/game/$id/service", ['service_team_id' => $game->getTeam1()->getId()]);
         $this->assertStatus(200);
         self::assertSame($game->getTeam1()->getId(), $response['service_team_id']);
 
@@ -46,12 +46,12 @@ final class MatchFlowTest extends FunctionalTestCase
         $this->scorePoint($game, 1);
         $this->scorePoint($game, 2);
 
-        $state = $this->postJson("/game/{$game->getId()}/rollback");
+        $state = $this->postJson("/game/{$game->getPublicId()}/rollback");
         $this->assertStatus(200);
         self::assertSame([1, 0], [$state['score_team1'], $state['score_team2']]);
 
-        $this->postJson("/game/{$game->getId()}/rollback");
-        $state = $this->postJson("/game/{$game->getId()}/rollback");
+        $this->postJson("/game/{$game->getPublicId()}/rollback");
+        $state = $this->postJson("/game/{$game->getPublicId()}/rollback");
         $this->assertStatus(404);
     }
 
@@ -85,16 +85,16 @@ final class MatchFlowTest extends FunctionalTestCase
         // Match 1 : Léa fait 2 fautes (points pour l'équipe adverse)
         foreach (range(1, 2) as $i) {
             $g = $this->reload($games[1]);
-            $this->postJson("/game/{$g->getId()}/add-point", [
+            $this->postJson("/game/{$g->getPublicId()}/add-point", [
                 'manche_id' => $g->getCurrentManche()->getId(), 'team_id' => $g->getTeam2()->getId(),
                 'type' => 'fault', 'player_id' => $player->getId(),
             ]);
             $this->assertStatus(200);
         }
 
-        $stats = $this->getJson("/game/{$games[2]->getId()}/stats");
+        $stats = $this->getJson("/game/{$games[2]->getPublicId()}/stats");
         self::assertSame(0, $stats[0]['faults'], 'aucune faute dans le match 2');
-        $stats = $this->getJson("/game/{$games[1]->getId()}/stats");
+        $stats = $this->getJson("/game/{$games[1]->getPublicId()}/stats");
         self::assertSame(2, $stats[0]['faults']);
         self::assertSame(2, $stats[0]['players'][0]['fault']);
     }
@@ -105,7 +105,7 @@ final class MatchFlowTest extends FunctionalTestCase
         $this->scorePoint($game, 1, 'ace');
 
         foreach (['1', '0'] as $spoil) {
-            $this->client->request('GET', "/game/{$game->getId()}/pdf?spoil=$spoil");
+            $this->client->request('GET', "/game/{$game->getPublicId()}/pdf?spoil=$spoil");
             $this->assertStatus(200);
             self::assertResponseHeaderSame('Content-Type', 'application/pdf');
             self::assertStringStartsWith('%PDF', (string) $this->client->getInternalResponse()->getContent());
@@ -117,7 +117,7 @@ final class MatchFlowTest extends FunctionalTestCase
         $game = $this->createGame();
         $team = $game->getTeam1();
         [$a, $b, $c] = array_map(fn($gp) => $gp->getPlayer()->getId(), $team->getGamePlayers()->getValues());
-        $url = "/game/{$game->getId()}/lineup";
+        $url = "/game/{$game->getPublicId()}/lineup";
 
         $this->postJson($url, ['team_id' => $team->getId(), 'positions' => [['player_id' => $a, 'position' => 1]]]);
         $this->assertStatus(400);
@@ -136,12 +136,12 @@ final class MatchFlowTest extends FunctionalTestCase
         $team = $game->getTeam1();
         [$a, , $c] = array_map(fn($gp) => $gp->getPlayer()->getId(), $team->getGamePlayers()->getValues());
 
-        $this->postJson("/game/{$game->getId()}/substitution", ['team_id' => $team->getId(), 'player_out_id' => $a, 'player_in_id' => $c]);
+        $this->postJson("/game/{$game->getPublicId()}/substitution", ['team_id' => $team->getId(), 'player_out_id' => $a, 'player_in_id' => $c]);
         $this->assertStatus(200);
-        $lineup = $this->getJson("/game/{$game->getId()}/lineup")[$team->getId()];
+        $lineup = $this->getJson("/game/{$game->getPublicId()}/lineup")[$team->getId()];
         self::assertSame([[false, null], [true, 2], [true, 1]], array_map(fn($p) => [$p['on_court'], $p['position']], $lineup));
 
-        $this->postJson("/game/{$game->getId()}/substitution", ['team_id' => $team->getId(), 'player_out_id' => $a, 'player_in_id' => $a]);
+        $this->postJson("/game/{$game->getPublicId()}/substitution", ['team_id' => $team->getId(), 'player_out_id' => $a, 'player_in_id' => $a]);
         $this->assertStatus(400);
     }
 

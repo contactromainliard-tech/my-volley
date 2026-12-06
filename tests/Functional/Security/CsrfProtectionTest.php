@@ -18,10 +18,10 @@ final class CsrfProtectionTest extends FunctionalTestCase
 
         // Un formulaire d'un autre site peut envoyer du « text/plain » contenant du JSON, sans prévol CORS
         foreach (['text/plain', 'application/x-www-form-urlencoded', 'multipart/form-data'] as $type) {
-            $this->client->request('POST', "/game/{$game->getId()}/add-point", [], [], ['CONTENT_TYPE' => $type], $body);
+            $this->client->request('POST', "/game/{$game->getPublicId()}/add-point", [], [], ['CONTENT_TYPE' => $type], $body);
             $this->assertStatus(415);
         }
-        $this->client->request('POST', "/game/{$game->getId()}/end", [], [], ['CONTENT_TYPE' => 'text/plain']);
+        $this->client->request('POST', "/game/{$game->getPublicId()}/end", [], [], ['CONTENT_TYPE' => 'text/plain']);
         $this->assertStatus(415);
 
         self::assertSame(0, $this->reload($game)->getCurrentManche()->getScoreTeam1());
@@ -31,7 +31,7 @@ final class CsrfProtectionTest extends FunctionalTestCase
     public function testInvalidJsonIsRejected(): void
     {
         $game = $this->createGame();
-        $this->client->request('POST', "/game/{$game->getId()}/add-point", [], [], ['CONTENT_TYPE' => 'application/json'], '{"type": "ace"');
+        $this->client->request('POST', "/game/{$game->getPublicId()}/add-point", [], [], ['CONTENT_TYPE' => 'application/json'], '{"type": "ace"');
         $this->assertStatus(400);
     }
 

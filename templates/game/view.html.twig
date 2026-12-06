@@ -119,6 +119,52 @@
     .btn-action.read-only { color: var(--volt); cursor: default; }
     .btn-action.read-only:hover { background: none; }
 
+    /* ── Éléments créés par scoreboard.js ── */
+    .player-btn.selected { background: var(--volt-soft); border-color: var(--volt); color: var(--volt); }
+    #positions-team1, #positions-team2 { pointer-events: none; }
+    .pos-zone {
+        position: absolute; transform: translate(-50%, -50%); width: 52px; height: 52px;
+        border-radius: 50%; border: 2px dashed rgba(255,255,255,0.2); z-index: 5; pointer-events: auto;
+    }
+    .pos-zone.drop-target { border-color: rgba(255,255,255,0.85); }
+    .player-chip {
+        position: relative; width: 40px; height: 40px; border-radius: 50%;
+        display: flex; align-items: center; justify-content: center; text-align: center;
+        font-size: 9px; font-weight: 700; color: #fff; cursor: grab; user-select: none; touch-action: none;
+        border: 2px solid rgba(255,255,255,0.3); box-shadow: 0 2px 8px rgba(0,0,0,0.4); pointer-events: auto;
+    }
+    .player-chip.on-court { position: absolute; transform: translate(-50%, -50%); z-index: 10; }
+    .player-chip.bench { opacity: .85; border-style: dashed; border-color: rgba(255,255,255,0.5); }
+    .player-chip.selected, .player-chip.drop-target { box-shadow: 0 0 0 3px var(--volt), 0 2px 8px rgba(0,0,0,0.4); }
+    .player-chip.dragging { cursor: grabbing; z-index: 20; }
+    .bench-empty { font-size: 11px; color: var(--text-muted); align-self: center; }
+    .stats-toggle {
+        display: flex; align-items: center; gap: var(--space-2); margin-bottom: var(--space-4);
+        padding: 10px 12px; border-radius: var(--radius-md); background: var(--bg-raised); font-size: 13px; cursor: pointer;
+    }
+    .stats-team { margin-bottom: var(--space-6); }
+    .stats-team-name { font-family: var(--font-display); font-size: 18px; font-weight: 700; text-transform: uppercase; margin-bottom: var(--space-3); }
+    .stats-row {
+        display: flex; align-items: center; justify-content: space-between; gap: var(--space-3);
+        padding: 10px 12px; margin-bottom: 6px; border-radius: var(--radius-md);
+        background: var(--bg-raised); border: 1px solid var(--border-subtle);
+    }
+    .stats-player { font-size: 13px; font-weight: 600; min-width: 80px; }
+    .stats-values { display: flex; gap: var(--space-3); flex-wrap: wrap; justify-content: flex-end; }
+    .stat { display: flex; flex-direction: column; align-items: center; gap: 2px; min-width: 34px; }
+    .stat-label { font-size: 9px; text-transform: uppercase; letter-spacing: .06em; color: var(--text-muted); }
+    .stat-value { font-size: 14px; font-weight: 700; }
+    .stat.gain .stat-value { color: var(--success); }
+    .stat.fault .stat-value { color: var(--danger); }
+    .hide-faults .stat.fault { display: none; }
+    .stats-total {
+        display: flex; align-items: center; justify-content: space-between; margin-top: 6px;
+        padding: 10px 12px; border-radius: var(--radius-md); background: var(--danger-soft); color: var(--danger); font-size: 13px;
+    }
+    .lineup-row { display: flex; justify-content: center; gap: var(--space-2); }
+    .lineup-cell { display: flex; flex-direction: column; gap: 4px; width: calc((100% - 16px) / 3); font-size: 11px; color: var(--text-muted); text-align: center; }
+    .lineup-cell .form-input { padding: 10px 4px; font-size: 12px; font-weight: 600; }
+
     /* ── Mobile portrait ── */
     @media (max-width: 768px) and (orientation: portrait) {
         .app-container { padding: var(--space-2) var(--space-3) 84px; gap: var(--space-2); }
@@ -163,9 +209,7 @@
     }
 </style>
 
-{# Compte joueur du club de ce match : consultation seule (la saisie est aussi refusée côté serveur) #}
-{% set viewerMembership = app.user ? app.user.membership : null %}
-{% set readOnly = game.club and viewerMembership and viewerMembership.club.id == game.club.id and not viewerMembership.canManage %}
+{# readOnly (compte joueur du club : consultation seule) et scoreboard viennent de GameController::view() #}
 
 <div class="app-container">
 
@@ -186,7 +230,7 @@
         </div>
         <div class="end-wrap">
             {% if not readOnly %}
-            <button onclick="endMatch()" class="btn btn-danger btn-small"><svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.6" stroke="currentColor" width="16" height="16" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M3 3v1.5M3 21v-6m0 0 2.77-.693a9 9 0 0 1 6.208.682l.108.054a9 9 0 0 0 6.086.71l3.114-.732a48.524 48.524 0 0 1-.005-10.499l-3.11.732a9 9 0 0 1-6.085-.711l-.108-.054a9 9 0 0 0-6.208-.682L3 4.5M3 15V4.5" /></svg> Terminer</button>
+            <button data-action="end-match" class="btn btn-danger btn-small"><svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.6" stroke="currentColor" width="16" height="16" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M3 3v1.5M3 21v-6m0 0 2.77-.693a9 9 0 0 1 6.208.682l.108.054a9 9 0 0 0 6.086.71l3.114-.732a48.524 48.524 0 0 1-.005-10.499l-3.11.732a9 9 0 0 1-6.085-.711l-.108-.054a9 9 0 0 0-6.208-.682L3 4.5M3 15V4.5" /></svg> Terminer</button>
             {% endif %}
         </div>
     </header>
@@ -202,7 +246,7 @@
                 <span class="serve-pill">Service</span>
             </div>
             <p class="team-score" id="score-team1">{{ currentManche.scoreTeam1 }}</p>
-            {% if not readOnly %}<button class="btn-point" onclick="openModal(1)"><svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.6" stroke="currentColor" width="22" height="22" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15" /></svg> Point</button>{% endif %}
+            {% if not readOnly %}<button class="btn-point" data-action="open-point" data-arg="1"><svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.6" stroke="currentColor" width="22" height="22" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15" /></svg> Point</button>{% endif %}
         </section>
 
         {# Centre #}
@@ -231,7 +275,7 @@
                 <span class="serve-pill">Service</span>
             </div>
             <p class="team-score" id="score-team2">{{ currentManche.scoreTeam2 }}</p>
-            {% if not readOnly %}<button class="btn-point" onclick="openModal(2)"><svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.6" stroke="currentColor" width="22" height="22" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15" /></svg> Point</button>{% endif %}
+            {% if not readOnly %}<button class="btn-point" data-action="open-point" data-arg="2"><svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.6" stroke="currentColor" width="22" height="22" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15" /></svg> Point</button>{% endif %}
         </section>
     </main>
 
@@ -240,12 +284,12 @@
         {% if readOnly %}
         <span class="btn-action read-only" title="Compte joueur : consultation seule"><svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.6" stroke="currentColor" width="22" height="22" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M2.036 12.322a1.012 1.012 0 0 1 0-.639C3.423 7.51 7.36 4.5 12 4.5c4.638 0 8.573 3.007 9.963 7.178.07.207.07.431 0 .639C20.577 16.49 16.64 19.5 12 19.5c-4.638 0-8.573-3.007-9.963-7.178ZM15 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z" /></svg>Consultation</span>
         {% else %}
-        <button class="btn-action" onclick="rollback()"><svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.6" stroke="currentColor" width="22" height="22" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M9 15 3 9m0 0 6-6M3 9h12a6 6 0 0 1 0 12h-3" /></svg>Annuler</button>
-        <button class="btn-action" onclick="openSubstitution()"><svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.6" stroke="currentColor" width="22" height="22" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M7.5 21 3 16.5m0 0L7.5 12M3 16.5h13.5m0-13.5L21 7.5m0 0L16.5 12M21 7.5H7.5" /></svg>Remplacer</button>
+        <button class="btn-action" data-action="rollback"><svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.6" stroke="currentColor" width="22" height="22" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M9 15 3 9m0 0 6-6M3 9h12a6 6 0 0 1 0 12h-3" /></svg>Annuler</button>
+        <button class="btn-action" data-action="open-substitution"><svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.6" stroke="currentColor" width="22" height="22" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M7.5 21 3 16.5m0 0L7.5 12M3 16.5h13.5m0-13.5L21 7.5m0 0L16.5 12M21 7.5H7.5" /></svg>Remplacer</button>
         {% endif %}
-        <button class="btn-action" onclick="openPositions()"><svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.6" stroke="currentColor" width="22" height="22" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M3.75 6A2.25 2.25 0 0 1 6 3.75h2.25A2.25 2.25 0 0 1 10.5 6v2.25a2.25 2.25 0 0 1-2.25 2.25H6a2.25 2.25 0 0 1-2.25-2.25V6ZM3.75 15.75A2.25 2.25 0 0 1 6 13.5h2.25a2.25 2.25 0 0 1 2.25 2.25V18a2.25 2.25 0 0 1-2.25 2.25H6A2.25 2.25 0 0 1 3.75 18v-2.25ZM13.5 6a2.25 2.25 0 0 1 2.25-2.25H18A2.25 2.25 0 0 1 20.25 6v2.25A2.25 2.25 0 0 1 18 10.5h-2.25a2.25 2.25 0 0 1-2.25-2.25V6ZM13.5 15.75a2.25 2.25 0 0 1 2.25-2.25H18a2.25 2.25 0 0 1 2.25 2.25V18A2.25 2.25 0 0 1 18 20.25h-2.25A2.25 2.25 0 0 1 13.5 18v-2.25Z" /></svg>Positions</button>
-        <button class="btn-action" onclick="openStats()"><svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.6" stroke="currentColor" width="22" height="22" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M3 13.125C3 12.504 3.504 12 4.125 12h2.25c.621 0 1.125.504 1.125 1.125v6.75C7.5 20.496 6.996 21 6.375 21h-2.25A1.125 1.125 0 0 1 3 19.875v-6.75ZM9.75 8.625c0-.621.504-1.125 1.125-1.125h2.25c.621 0 1.125.504 1.125 1.125v11.25c0 .621-.504 1.125-1.125 1.125h-2.25a1.125 1.125 0 0 1-1.125-1.125V8.625ZM16.5 4.125c0-.621.504-1.125 1.125-1.125h2.25C20.496 3 21 3.504 21 4.125v15.75c0 .621-.504 1.125-1.125 1.125h-2.25a1.125 1.125 0 0 1-1.125-1.125V4.125Z" /></svg>Stats</button>
-        <button class="btn-action" onclick="openMenu()"><svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.6" stroke="currentColor" width="22" height="22" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M3.75 6.75h16.5M3.75 12h16.5m-16.5 5.25h16.5" /></svg>Menu</button>
+        <button class="btn-action" data-action="open-positions"><svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.6" stroke="currentColor" width="22" height="22" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M3.75 6A2.25 2.25 0 0 1 6 3.75h2.25A2.25 2.25 0 0 1 10.5 6v2.25a2.25 2.25 0 0 1-2.25 2.25H6a2.25 2.25 0 0 1-2.25-2.25V6ZM3.75 15.75A2.25 2.25 0 0 1 6 13.5h2.25a2.25 2.25 0 0 1 2.25 2.25V18a2.25 2.25 0 0 1-2.25 2.25H6A2.25 2.25 0 0 1 3.75 18v-2.25ZM13.5 6a2.25 2.25 0 0 1 2.25-2.25H18A2.25 2.25 0 0 1 20.25 6v2.25A2.25 2.25 0 0 1 18 10.5h-2.25a2.25 2.25 0 0 1-2.25-2.25V6ZM13.5 15.75a2.25 2.25 0 0 1 2.25-2.25H18a2.25 2.25 0 0 1 2.25 2.25V18A2.25 2.25 0 0 1 18 20.25h-2.25A2.25 2.25 0 0 1 13.5 18v-2.25Z" /></svg>Positions</button>
+        <button class="btn-action" data-action="open-stats"><svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.6" stroke="currentColor" width="22" height="22" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M3 13.125C3 12.504 3.504 12 4.125 12h2.25c.621 0 1.125.504 1.125 1.125v6.75C7.5 20.496 6.996 21 6.375 21h-2.25A1.125 1.125 0 0 1 3 19.875v-6.75ZM9.75 8.625c0-.621.504-1.125 1.125-1.125h2.25c.621 0 1.125.504 1.125 1.125v11.25c0 .621-.504 1.125-1.125 1.125h-2.25a1.125 1.125 0 0 1-1.125-1.125V8.625ZM16.5 4.125c0-.621.504-1.125 1.125-1.125h2.25C20.496 3 21 3.504 21 4.125v15.75c0 .621-.504 1.125-1.125 1.125h-2.25a1.125 1.125 0 0 1-1.125-1.125V4.125Z" /></svg>Stats</button>
+        <button class="btn-action" data-action="open-menu"><svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.6" stroke="currentColor" width="22" height="22" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M3.75 6.75h16.5M3.75 12h16.5m-16.5 5.25h16.5" /></svg>Menu</button>
     </nav>
 
 </div>
@@ -256,8 +300,8 @@
         <h2 class="modal-title">Qui commence le service ?</h2>
         <p class="muted" style="text-align: center; margin-bottom: 20px;">Sélectionne l'équipe qui sert en premier</p>
         <div style="display: flex; flex-direction: column; gap: 10px;">
-            <button class="modal-btn" style="color: #FF4D5E; border-color: rgba(255,77,94,0.3);" onclick="setService({{ team1.id }})">🏐 {{ team1.name }}</button>
-            <button class="modal-btn" style="color: #4C8DFF; border-color: rgba(76,141,255,0.3);" onclick="setService({{ team2.id }})">🏐 {{ team2.name }}</button>
+            <button class="modal-btn" style="color: #FF4D5E; border-color: rgba(255,77,94,0.3);" data-action="set-service" data-arg="1">🏐 {{ team1.name }}</button>
+            <button class="modal-btn" style="color: #4C8DFF; border-color: rgba(76,141,255,0.3);" data-action="set-service" data-arg="2">🏐 {{ team2.name }}</button>
         </div>
     </div>
 </div>
@@ -270,32 +314,32 @@
         <h2 class="modal-title" id="modal-title">Type de point</h2>
 
         {# Étape 1 : type de point #}
-        <div id="step-type">
+        <div id="step-type" data-step>
             <div class="point-group">
                 <p class="label-caps">Point gagnant</p>
                 <div class="point-grid">
-                    <button class="point-tile gain" onclick="selectType('ace')"><span class="dot"></span><strong>Ace</strong><small>Service direct gagnant</small></button>
-                    <button class="point-tile gain" onclick="selectType('attack')"><span class="dot"></span><strong>Attaque</strong><small>Smash ou feinte gagnante</small></button>
-                    <button class="point-tile gain" onclick="selectType('block')"><span class="dot"></span><strong>Block</strong><small>Contre gagnant au filet</small></button>
+                    <button class="point-tile gain" data-action="select-type" data-arg="ace"><span class="dot"></span><strong>Ace</strong><small>Service direct gagnant</small></button>
+                    <button class="point-tile gain" data-action="select-type" data-arg="attack"><span class="dot"></span><strong>Attaque</strong><small>Smash ou feinte gagnante</small></button>
+                    <button class="point-tile gain" data-action="select-type" data-arg="block"><span class="dot"></span><strong>Block</strong><small>Contre gagnant au filet</small></button>
                 </div>
             </div>
             <div class="point-group">
                 <p class="label-caps">Faute adverse</p>
                 <div class="point-grid">
-                    <button class="point-tile fault" onclick="selectType('fault')"><span class="dot"></span><strong>Faute</strong><small>Filet, pied, double touche…</small></button>
-                    <button class="point-tile fault" onclick="selectType('fault_service')"><span class="dot"></span><strong>Faute de service</strong><small>Service dehors ou dans le filet</small></button>
-                    <button class="point-tile fault" onclick="selectType('fault_attack')"><span class="dot"></span><strong>Faute d'attaque</strong><small>Attaque dehors ou dans le filet</small></button>
+                    <button class="point-tile fault" data-action="select-type" data-arg="fault"><span class="dot"></span><strong>Faute</strong><small>Filet, pied, double touche…</small></button>
+                    <button class="point-tile fault" data-action="select-type" data-arg="fault_service"><span class="dot"></span><strong>Faute de service</strong><small>Service dehors ou dans le filet</small></button>
+                    <button class="point-tile fault" data-action="select-type" data-arg="fault_attack"><span class="dot"></span><strong>Faute d'attaque</strong><small>Attaque dehors ou dans le filet</small></button>
                 </div>
             </div>
         </div>
 
         {# Étape 2 : joueur #}
-        <div id="step-player" class="hidden">
+        <div id="step-player" data-step class="hidden">
             <p class="muted" style="text-align: center; margin-bottom: var(--space-3);" id="step-player-label">Qui a marqué ?</p>
             <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: var(--space-2);" id="players-list"></div>
         </div>
 
-        <button class="modal-btn-cancel" onclick="closeModal()">Annuler</button>
+        <button class="modal-btn-cancel" data-action="close" data-arg="modal-point">Annuler</button>
     </div>
 </div>
 
@@ -305,46 +349,46 @@
     <div class="modal-card">
         <h2 class="modal-title" id="sub-title">Action joueur</h2>
 
-        <div id="sub-step-action">
+        <div id="sub-step-action" data-step>
             <p class="muted" style="text-align: center; margin-bottom: 12px;">Que veux-tu faire ?</p>
             <div style="display: flex; flex-direction: column; gap: 10px;">
-                <button class="modal-btn" onclick="subChooseAction('substitution')">🔄 Remplacement</button>
-                <button class="modal-btn" onclick="subChooseAction('position')">📍 Changement de position</button>
+                <button class="modal-btn" data-action="sub-action" data-arg="substitution">🔄 Remplacement</button>
+                <button class="modal-btn" data-action="sub-action" data-arg="position">📍 Changement de position</button>
             </div>
         </div>
 
-        <div id="sub-step-team" class="hidden">
+        <div id="sub-step-team" data-step class="hidden">
             <p class="muted" style="text-align: center; margin-bottom: 12px;">Quelle équipe ?</p>
             <div style="display: flex; flex-direction: column; gap: 10px;">
-                <button class="modal-btn" style="color: #FF4D5E;" onclick="subSelectTeam(1)">{{ team1.name }}</button>
-                <button class="modal-btn" style="color: #4C8DFF;" onclick="subSelectTeam(2)">{{ team2.name }}</button>
+                <button class="modal-btn" style="color: #FF4D5E;" data-action="sub-team" data-arg="1">{{ team1.name }}</button>
+                <button class="modal-btn" style="color: #4C8DFF;" data-action="sub-team" data-arg="2">{{ team2.name }}</button>
             </div>
         </div>
 
-        <div id="sub-step-out" class="hidden">
+        <div id="sub-step-out" data-step class="hidden">
             <p class="muted" style="text-align: center; margin-bottom: 12px;">Joueur qui sort ?</p>
             <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px;" id="sub-players-out"></div>
         </div>
 
-        <div id="sub-step-in" class="hidden">
+        <div id="sub-step-in" data-step class="hidden">
             <p class="muted" style="text-align: center; margin-bottom: 12px;">Joueur qui entre ?</p>
             <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px;" id="sub-players-in"></div>
         </div>
 
-        <div id="pos-step-team" class="hidden">
+        <div id="pos-step-team" data-step class="hidden">
             <p class="muted" style="text-align: center; margin-bottom: 12px;">Quelle équipe ?</p>
             <div style="display: flex; flex-direction: column; gap: 10px;">
-                <button class="modal-btn" style="color: #FF4D5E;" onclick="posSelectTeam(1)">{{ team1.name }}</button>
-                <button class="modal-btn" style="color: #4C8DFF;" onclick="posSelectTeam(2)">{{ team2.name }}</button>
+                <button class="modal-btn" style="color: #FF4D5E;" data-action="swap-team" data-arg="1">{{ team1.name }}</button>
+                <button class="modal-btn" style="color: #4C8DFF;" data-action="swap-team" data-arg="2">{{ team2.name }}</button>
             </div>
         </div>
 
-        <div id="pos-step-players" class="hidden">
+        <div id="pos-step-players" data-step class="hidden">
             <p class="muted" style="text-align: center; margin-bottom: 4px;" id="pos-instruction">Sélectionne le 1er joueur</p>
             <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 8px;" id="pos-players-list"></div>
         </div>
 
-        <button class="modal-btn-cancel" onclick="closeSubstitution()">Annuler</button>
+        <button class="modal-btn-cancel" data-action="close" data-arg="modal-substitution">Annuler</button>
     </div>
 </div>
 
@@ -355,7 +399,7 @@
         <div class="sheet-grab"></div>
         <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">
             <h2 class="modal-title" style="margin: 0; text-align: left;">Statistiques</h2>
-            <button onclick="closeStats()" class="icon-btn" aria-label="Fermer"><svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.6" stroke="currentColor" width="18" height="18" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18 18 6M6 6l12 12" /></svg></button>
+            <button data-action="close" data-arg="layer-stats" class="icon-btn" aria-label="Fermer"><svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.6" stroke="currentColor" width="18" height="18" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18 18 6M6 6l12 12" /></svg></button>
         </div>
         <div id="stats-content"><p style="color: #5B6B88; text-align: center; padding: 32px 0;">Chargement...</p></div>
     </div>
@@ -368,7 +412,7 @@
         <div class="sheet-grab"></div>
         <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px;">
             <h2 class="modal-title" style="margin: 0; text-align: left;">Positions</h2>
-            <button onclick="closePositions()" class="icon-btn" aria-label="Fermer"><svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.6" stroke="currentColor" width="18" height="18" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18 18 6M6 6l12 12" /></svg></button>
+            <button data-action="close" data-arg="modal-positions" class="icon-btn" aria-label="Fermer"><svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.6" stroke="currentColor" width="18" height="18" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18 18 6M6 6l12 12" /></svg></button>
         </div>
         <div id="terrain-container" style="position: relative; width: 100%; max-width: 560px; margin: 0 auto;">
             <svg viewBox="0 0 560 320" xmlns="http://www.w3.org/2000/svg" style="width: 100%; border-radius: 12px;">
@@ -411,11 +455,11 @@
         </div>
         <div style="display: flex; flex-direction: column; gap: 8px;">
             <label style="display: flex; align-items: center; gap: 8px; padding: 10px 14px; border-radius: 12px; background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.08); cursor: pointer; font-size: 13px; color: #F1F5F9;">
-                <input type="checkbox" id="pdf-spoil-end" checked style="width: 16px; height: 16px; cursor: pointer;">
+                <input type="checkbox" id="pdf-spoil-end" data-pdf-toggle="pdf-link-end" checked style="width: 16px; height: 16px; cursor: pointer;">
                 Inclure les fautes nominatives
             </label>
-            <a id="pdf-link-end" href="/game/{{ game.id }}/pdf?spoil=1" target="_blank" class="modal-btn info">📄 Télécharger la feuille de match</a>
-            {% if not readOnly %}<button class="modal-btn" onclick="continueMatch()">➕ Ajouter un set</button>{% endif %}
+            <a id="pdf-link-end" href="{{ path('app_game_pdf', {publicId: game.publicId, spoil: 1}) }}" target="_blank" class="modal-btn info">📄 Télécharger la feuille de match</a>
+            {% if not readOnly %}<button class="modal-btn" data-action="continue">➕ Ajouter un set</button>{% endif %}
             {% if game.club %}
                 <a href="{{ path('app_club') }}" style="display: block; padding: 11px; border-radius: 12px; background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.06); color: #5B6B88; font-size: 13px; font-weight: 600; text-decoration: none; text-align: center;">🏟️ Retour au club</a>
             {% else %}
@@ -432,16 +476,16 @@
         <h2 class="modal-title">Menu</h2>
         <div style="display: flex; flex-direction: column; gap: 10px;">
             <label style="display: flex; align-items: center; gap: 8px; padding: 10px 14px; border-radius: 12px; background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.08); cursor: pointer; font-size: 13px; color: #F1F5F9;">
-                <input type="checkbox" id="pdf-spoil-menu" checked style="width: 16px; height: 16px; cursor: pointer;">
+                <input type="checkbox" id="pdf-spoil-menu" data-pdf-toggle="pdf-link-menu" checked style="width: 16px; height: 16px; cursor: pointer;">
                 Inclure les fautes nominatives
             </label>
-            <a id="pdf-link-menu" href="/game/{{ game.id }}/pdf?spoil=1" target="_blank" class="modal-btn info">📄 Télécharger le PDF</a>
-            {% if not readOnly %}<button class="modal-btn" onclick="openRename()">✏️ Modifier les noms des joueurs</button>{% endif %}
+            <a id="pdf-link-menu" href="{{ path('app_game_pdf', {publicId: game.publicId, spoil: 1}) }}" target="_blank" class="modal-btn info">📄 Télécharger le PDF</a>
+            {% if not readOnly %}<button class="modal-btn" data-action="open-rename">✏️ Modifier les noms des joueurs</button>{% endif %}
             {% if game.club %}
                 <a href="{{ path('app_club') }}" class="modal-btn" style="display: block; text-decoration: none;">🏟️ Retour au club</a>
             {% endif %}
-            {% if not readOnly %}<button class="modal-btn danger" onclick="endMatch()">🏁 Terminer le match</button>{% endif %}
-            <button class="modal-btn-cancel" style="margin-top: 0;" onclick="closeMenu()">Fermer</button>
+            {% if not readOnly %}<button class="modal-btn danger" data-action="end-match">🏁 Terminer le match</button>{% endif %}
+            <button class="modal-btn-cancel" style="margin-top: 0;" data-action="close" data-arg="modal-menu">Fermer</button>
             <p class="gdpr-note" style="text-align: center; margin-top: 0;"><a href="{{ path('app_legal_notice') }}">Mentions légales</a> · <a href="{{ path('app_privacy') }}">Confidentialité</a></p>
         </div>
     </div>
@@ -453,27 +497,27 @@
     <div class="modal-card">
         <h2 class="modal-title" id="rename-title">Modifier un nom</h2>
 
-        <div id="rename-step-team">
+        <div id="rename-step-team" data-step>
             <p class="muted" style="text-align: center; margin-bottom: 12px;">Quelle équipe ?</p>
             <div style="display: flex; flex-direction: column; gap: 10px;">
-                <button class="modal-btn" style="color: #FF4D5E;" onclick="renameSelectTeam(1)">{{ team1.name }}</button>
-                <button class="modal-btn" style="color: #4C8DFF;" onclick="renameSelectTeam(2)">{{ team2.name }}</button>
+                <button class="modal-btn" style="color: #FF4D5E;" data-action="rename-team" data-arg="1">{{ team1.name }}</button>
+                <button class="modal-btn" style="color: #4C8DFF;" data-action="rename-team" data-arg="2">{{ team2.name }}</button>
             </div>
         </div>
 
-        <div id="rename-step-player" class="hidden">
+        <div id="rename-step-player" data-step class="hidden">
             <p class="muted" style="text-align: center; margin-bottom: 12px;">Quel joueur ?</p>
             <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px;" id="rename-players-list"></div>
         </div>
 
-        <div id="rename-step-input" class="hidden">
+        <div id="rename-step-input" data-step class="hidden">
             <p class="muted" style="text-align: center; margin-bottom: 12px;">Nouveau nom</p>
             <input type="text" id="rename-input" maxlength="255" autocomplete="off" class="form-input">
             <p id="rename-error" class="hidden" style="font-size: 12px; color: #FF4D5E; margin-top: 8px; text-align: center;"></p>
-            <button class="modal-btn primary" style="margin-top: 12px;" onclick="submitRename()">Enregistrer</button>
+            <button class="modal-btn primary" style="margin-top: 12px;" data-action="submit-rename">Enregistrer</button>
         </div>
 
-        <button class="modal-btn-cancel" onclick="closeRename()">Annuler</button>
+        <button class="modal-btn-cancel" data-action="close" data-arg="modal-rename">Annuler</button>
     </div>
 </div>
 
@@ -486,774 +530,14 @@
         <p style="font-size: 11px; color: #5B6B88; text-align: center; margin-bottom: 6px;">Filet</p>
         <div style="display: flex; flex-direction: column; gap: 8px;" id="lineup-grid"></div>
         <p id="lineup-error" class="hidden" style="font-size: 12px; color: #FF4D5E; margin-top: 10px; text-align: center;"></p>
-        <button class="modal-btn primary" style="margin-top: 16px;" onclick="submitLineup()">Valider</button>
-        <button class="modal-btn-cancel" onclick="keepLineup()">Garder la même composition</button>
+        <button class="modal-btn primary" style="margin-top: 16px;" data-action="submit-lineup">Valider</button>
+        <button class="modal-btn-cancel" data-action="keep-lineup">Garder la même composition</button>
     </div>
 </div>
 
 
-<script>
-    const gameId  = {{ game.id }};
-    let mancheId  = {{ currentManche.id }};
-    const team1Id = {{ team1.id }};
-    const team2Id = {{ team2.id }};
-    // Compte joueur du club : la page est en consultation seule
-    const readOnly = {{ readOnly ? 'true' : 'false' }};
-    const courtSizes = { 1: {{ team1.courtSize }}, 2: {{ team2.courtSize }} };
-
-    // Placement des postes selon le nombre de joueurs sur le terrain :
-    // [profondeur (0 = fond, 1 = filet), côté (0 = gauche, 1 = droite, vu par le joueur face au filet)]
-    // Le poste 1 sert, et la rotation va de N vers 1 (sens des aiguilles d'une montre)
-    const courtLayouts = {
-        1: { 1: [0.5, 0.5] },
-        2: { 1: [0, 0.5], 2: [1, 0.5] },
-        3: { 1: [0, 0.5], 2: [1, 1], 3: [1, 0] },
-        4: { 1: [0, 1], 2: [1, 1], 3: [1, 0], 4: [0, 0] },
-        5: { 1: [0, 1], 2: [1, 1], 3: [1, 0.5], 4: [1, 0], 5: [0, 0] },
-        6: { 1: [0, 1], 2: [1, 1], 3: [1, 0.5], 4: [1, 0], 5: [0, 0], 6: [0, 0.5] },
-    };
-    let serviceTeam = {{ game.serviceTeam ? game.serviceTeam.id : 'null' }};
-
-    let courtPlayers = {
-        1: [ {% for gp in team1.gamePlayers %}{% if gp.isOnCourt %}{ id: {{ gp.player.id }}, name: "{{ gp.player.name|e('js') }}" },{% endif %}{% endfor %} ],
-        2: [ {% for gp in team2.gamePlayers %}{% if gp.isOnCourt %}{ id: {{ gp.player.id }}, name: "{{ gp.player.name|e('js') }}" },{% endif %}{% endfor %} ]
-    };
-    let benchPlayers = {
-        1: [ {% for gp in team1.gamePlayers %}{% if not gp.isOnCourt %}{ id: {{ gp.player.id }}, name: "{{ gp.player.name|e('js') }}" },{% endif %}{% endfor %} ],
-        2: [ {% for gp in team2.gamePlayers %}{% if not gp.isOnCourt %}{ id: {{ gp.player.id }}, name: "{{ gp.player.name|e('js') }}" },{% endif %}{% endfor %} ]
-    };
-
-    let positionPlayers = {
-        1: [ {% for gp in team1.gamePlayers %}{% if gp.isOnCourt and gp.position is not null %}{ id: {{ gp.player.id }}, name: "{{ gp.player.name|e('js') }}", position: {{ gp.position }} },{% endif %}{% endfor %} ],
-        2: [ {% for gp in team2.gamePlayers %}{% if gp.isOnCourt and gp.position is not null %}{ id: {{ gp.player.id }}, name: "{{ gp.player.name|e('js') }}", position: {{ gp.position }} },{% endif %}{% endfor %} ]
-    };
-
-    let currentTeam = null, currentType = null, currentServer = null, subTeam = null, subPlayerOut = null, subAction = null, posTeam = null, posPlayer1 = null;
-
-    if (serviceTeam) updateService(serviceTeam);
-
-    document.getElementById('pdf-spoil-menu').addEventListener('change', function() {
-        const base = '/game/{{ game.id }}/pdf';
-        document.getElementById('pdf-link-menu').href = base + (this.checked ? '?spoil=1' : '?spoil=0');
-    });
-
-    document.getElementById('pdf-spoil-end').addEventListener('change', function() {
-        const base = '/game/{{ game.id }}/pdf';
-        document.getElementById('pdf-link-end').href = base + (this.checked ? '?spoil=1' : '?spoil=0');
-    });
-
-    function setService(teamId) {
-        fetch('/game/service', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ game_id: gameId, service_team_id: teamId }) })
-        .then(r => r.json()).then(data => { serviceTeam = data.service_team_id; updateService(serviceTeam); document.getElementById('modal-service').classList.add('hidden'); });
-    }
-
-    function updateService(teamId) {
-        const ball = document.getElementById('service-ball');
-        const arrowLeft = document.getElementById('arrow-left');
-        const arrowRight = document.getElementById('arrow-right');
-        const label = document.getElementById('service-label');
-        document.getElementById('panel-team1').classList.toggle('is-serving', teamId === team1Id);
-        document.getElementById('panel-team2').classList.toggle('is-serving', teamId === team2Id);
-        if (teamId === team1Id) {
-            ball.className = 'service-ball team1-service';
-            arrowLeft.style.opacity = '1'; arrowRight.style.opacity = '0';
-            label.textContent = '{{ team1.name|e('js') }}'; label.style.color = '#FF4D5E';
-        } else if (teamId === team2Id) {
-            ball.className = 'service-ball team2-service';
-            arrowLeft.style.opacity = '0'; arrowRight.style.opacity = '1';
-            label.textContent = '{{ team2.name|e('js') }}'; label.style.color = '#4C8DFF';
-        } else {
-            ball.className = 'service-ball';
-            arrowLeft.style.opacity = '0'; arrowRight.style.opacity = '0';
-            label.textContent = '—'; label.style.color = '#5B6B88';
-        }
-    }
-
-    function openModal(teamNumber) {
-        currentTeam = teamNumber;
-        currentType = null;
-        currentServer = null;
-
-        const servingTeam = serviceTeam === team1Id ? 1 : 2;
-        const serverPlayer = positionPlayers[servingTeam].find(p => p.position === 1);
-        currentServer = serverPlayer ? serverPlayer.id : null;
-
-        document.getElementById('step-type').classList.remove('hidden');
-        document.getElementById('step-player').classList.add('hidden');
-        document.getElementById('modal-title').textContent = 'Comment le point a-t-il été gagné ?';
-        const teamLabel = document.getElementById('modal-team-label');
-        teamLabel.textContent = 'Point pour ' + (teamNumber === 1 ? '{{ team1.name|e('js') }}' : '{{ team2.name|e('js') }}');
-        teamLabel.style.color = teamNumber === 1 ? 'var(--home-text)' : 'var(--away-text)';
-        document.getElementById('modal-point').classList.remove('hidden');
-    }
-
-    function closeModal() { document.getElementById('modal-point').classList.add('hidden'); }
-
-    function selectType(type) {
-        currentType = type;
-        const faultTypes = ['fault', 'fault_service', 'fault_attack'];
-        const list = document.getElementById('players-list');
-        list.innerHTML = '';
-
-        const teamToShow = faultTypes.includes(type)
-            ? (currentTeam === 1 ? 2 : 1)
-            : currentTeam;
-
-        courtPlayers[teamToShow].forEach(p => {
-            const btn = document.createElement('button');
-            btn.className = 'player-btn';
-            btn.textContent = p.name;
-            btn.onclick = () => submitPoint(p.id);
-            list.appendChild(btn);
-        });
-
-        document.getElementById('step-type').classList.add('hidden');
-        document.getElementById('step-player').classList.remove('hidden');
-        document.getElementById('step-player-label').textContent = faultTypes.includes(type) ? 'Qui a fait la faute ?' : 'Qui a marqué ?';
-        document.getElementById('modal-title').textContent = 'Joueur';
-    }
-
-    function submitPoint(playerId) {
-        fetch(`/game/${gameId}/add-point`, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-                manche_id: mancheId,
-                team_id: currentTeam === 1 ? team1Id : team2Id,
-                player_id: playerId,
-                server_id: currentServer,
-                type: currentType
-            })
-        }).then(r => r.json()).then(data => { closeModal(); updateScore(data); });
-    }
-
-    function updateScore(data) {
-        // Nouveau set : la rotation est remplacée par une nouvelle composition
-        const newSet = data.manche_id !== mancheId;
-        mancheId = data.manche_id;
-        document.getElementById('score-team1').textContent = data.score_team1;
-        document.getElementById('score-team2').textContent = data.score_team2;
-        document.getElementById('sets-team1').textContent  = data.sets_team1;
-        document.getElementById('sets-team2').textContent  = data.sets_team2;
-        document.getElementById('manche-number').textContent = data.manche_number;
-        if (!newSet && data.service_team !== serviceTeam) {
-            const teamNum = data.service_team === team1Id ? 1 : 2;
-            const n = courtSizes[teamNum];
-            positionPlayers[teamNum].forEach(p => { p.position = (p.position - 2 + n) % n + 1; });
-        }
-        updateService(data.service_team);
-        serviceTeam = data.service_team;
-        if (data.game_status === 'finished') openEndGame(data.winner_name, data.sets_team1, data.sets_team2);
-        else if (newSet) openLineup();
-    }
-
-    function openSubstitution() {
-        subTeam = null; subPlayerOut = null; subAction = null; posTeam = null; posPlayer1 = null;
-        document.getElementById('sub-step-action').classList.remove('hidden');
-        document.getElementById('sub-step-team').classList.add('hidden');
-        document.getElementById('sub-step-out').classList.add('hidden');
-        document.getElementById('sub-step-in').classList.add('hidden');
-        document.getElementById('pos-step-team').classList.add('hidden');
-        document.getElementById('pos-step-players').classList.add('hidden');
-        document.getElementById('sub-title').textContent = 'Action joueur';
-        document.getElementById('modal-substitution').classList.remove('hidden');
-    }
-
-    function closeSubstitution() { document.getElementById('modal-substitution').classList.add('hidden'); }
-
-    function subChooseAction(action) {
-        subAction = action;
-        document.getElementById('sub-step-action').classList.add('hidden');
-        if (action === 'substitution') {
-            document.getElementById('sub-step-team').classList.remove('hidden');
-            document.getElementById('sub-title').textContent = 'Remplacement';
-        } else {
-            document.getElementById('pos-step-team').classList.remove('hidden');
-            document.getElementById('sub-title').textContent = 'Changement de position';
-        }
-    }
-
-    function subSelectTeam(teamNumber) {
-        subTeam = teamNumber;
-        const list = document.getElementById('sub-players-out'); list.innerHTML = '';
-        courtPlayers[teamNumber].forEach(p => {
-            const btn = document.createElement('button');
-            btn.className = 'player-btn'; btn.textContent = p.name;
-            btn.onclick = () => subSelectOut(p.id); list.appendChild(btn);
-        });
-        document.getElementById('sub-step-team').classList.add('hidden');
-        document.getElementById('sub-step-out').classList.remove('hidden');
-        document.getElementById('sub-title').textContent = 'Joueur qui sort';
-    }
-
-    function subSelectOut(playerId) {
-        subPlayerOut = playerId;
-        const allBench = [...benchPlayers[1], ...benchPlayers[2]];
-        const list = document.getElementById('sub-players-in'); list.innerHTML = '';
-        allBench.forEach(p => {
-            const btn = document.createElement('button');
-            btn.className = 'player-btn'; btn.textContent = p.name;
-            btn.onclick = () => subSelectIn(p.id); list.appendChild(btn);
-        });
-        document.getElementById('sub-step-out').classList.add('hidden');
-        document.getElementById('sub-step-in').classList.remove('hidden');
-        document.getElementById('sub-title').textContent = 'Joueur qui entre';
-    }
-
-    function subSelectIn(playerInId) {
-        fetch(`/game/${gameId}/substitution`, { method: 'POST', headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ team_id: subTeam === 1 ? team1Id : team2Id, player_out_id: subPlayerOut, player_in_id: playerInId })
-        }).then(r => r.json()).then(() => {
-            const teamNum = subTeam;
-            const outPlayer = courtPlayers[teamNum].find(p => p.id === subPlayerOut);
-            const inTeam = benchPlayers[1].find(p => p.id === playerInId) ? 1 : 2;
-            const inPlayer = benchPlayers[inTeam].find(p => p.id === playerInId);
-            courtPlayers[teamNum] = courtPlayers[teamNum].filter(p => p.id !== subPlayerOut);
-            benchPlayers[inTeam] = benchPlayers[inTeam].filter(p => p.id !== playerInId);
-            if (outPlayer) benchPlayers[teamNum].push(outPlayer);
-            if (inPlayer) courtPlayers[teamNum].push(inPlayer);
-            const outPosition = positionPlayers[teamNum].find(p => p.id === subPlayerOut)?.position;
-            positionPlayers[teamNum] = positionPlayers[teamNum].filter(p => p.id !== subPlayerOut);
-            if (inPlayer && outPosition) positionPlayers[teamNum].push({ id: inPlayer.id, name: inPlayer.name, position: outPosition });
-            closeSubstitution();
-        });
-    }
-
-    function posSelectTeam(teamNumber) {
-        posTeam = teamNumber;
-        posPlayer1 = null;
-        renderPosPlayers();
-        document.getElementById('pos-step-team').classList.add('hidden');
-        document.getElementById('pos-step-players').classList.remove('hidden');
-        document.getElementById('sub-title').textContent = 'Changement de position';
-    }
-
-    function renderPosPlayers() {
-        const list = document.getElementById('pos-players-list'); list.innerHTML = '';
-        const color = posTeam === 1 ? '#FF4D5E' : '#4C8DFF';
-        courtPlayers[posTeam].forEach(p => {
-            const btn = document.createElement('button');
-            btn.className = 'player-btn';
-            btn.textContent = p.name;
-            btn.dataset.playerId = p.id;
-            if (posPlayer1 && posPlayer1.id === p.id) {
-                btn.style.background = `rgba(${posTeam === 1 ? '255,77,94' : '76,141,255'},0.3)`;
-                btn.style.borderColor = color;
-                btn.style.color = color;
-            }
-            btn.onclick = () => posSelectPlayer(p);
-            list.appendChild(btn);
-        });
-        document.getElementById('pos-instruction').textContent =
-            posPlayer1 ? `${posPlayer1.name} sélectionné — choisis avec qui swapper` : 'Sélectionne le 1er joueur';
-    }
-
-    function posSelectPlayer(player) {
-        if (!posPlayer1) {
-            posPlayer1 = player;
-            renderPosPlayers();
-        } else {
-            if (posPlayer1.id === player.id) {
-                posPlayer1 = null;
-                renderPosPlayers();
-                return;
-            }
-            const p1 = positionPlayers[posTeam].find(p => p.id === posPlayer1.id);
-            const p2 = positionPlayers[posTeam].find(p => p.id === player.id);
-            if (p1 && p2) {
-                const tmp = p1.position;
-                p1.position = p2.position;
-                p2.position = tmp;
-                savePositions(posTeam);
-            }
-            closeSubstitution();
-        }
-    }
-
-    function rollback() {
-        fetch(`/game/${gameId}/rollback`, { method: 'POST', headers: { 'Content-Type': 'application/json' } }).then(r => r.json()).then(data => updateScore(data));
-    }
-
-    function openStats() {
-        document.getElementById('layer-stats').classList.remove('hidden');
-        fetch(`/game/${gameId}/stats`).then(r => r.json()).then(data => renderStats(data)).catch(err => console.error(err));
-    }
-    function closeStats() { document.getElementById('layer-stats').classList.add('hidden'); }
-
-    function renderStats(data) {
-        const container = document.getElementById('stats-content');
-        container.innerHTML = '';
-
-        const toggleRow = document.createElement('div');
-        toggleRow.style.cssText = 'display: flex; align-items: center; gap: 10px; margin-bottom: 16px; padding: 10px 12px; border-radius: 12px; background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.08);';
-        toggleRow.innerHTML = `
-            <label style="display: flex; align-items: center; gap: 8px; cursor: pointer; font-size: 13px; color: #F1F5F9;">
-                <input type="checkbox" id="toggle-faults" checked style="width: 16px; height: 16px; cursor: pointer;">
-                Afficher les fautes nominatives
-            </label>
-        `;
-        container.appendChild(toggleRow);
-
-        document.getElementById('toggle-faults').addEventListener('change', function() {
-            document.querySelectorAll('.fault-detail').forEach(el => {
-                el.style.display = this.checked ? '' : 'none';
-            });
-        });
-
-        data.forEach(team => {
-            const section = document.createElement('div');
-            section.style.cssText = 'margin-bottom: 24px;';
-
-            const title = document.createElement('p');
-            title.style.cssText = 'font-size: 13px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.1em; color: #a78bfa; margin-bottom: 12px;';
-            title.textContent = team.team_name;
-            section.appendChild(title);
-
-            if (team.players.length === 0) {
-                const empty = document.createElement('p');
-                empty.style.cssText = 'font-size: 12px; color: #5B6B88; margin-bottom: 8px;';
-                empty.textContent = 'Aucun point marqué';
-                section.appendChild(empty);
-            }
-
-            team.players.forEach(p => {
-                const row = document.createElement('div');
-                row.style.cssText = 'display: flex; align-items: center; justify-content: space-between; padding: 10px 12px; border-radius: 12px; background: rgba(255,255,255,0.05); margin-bottom: 6px; border: 1px solid rgba(255,255,255,0.06);';
-
-                const name = document.createElement('span');
-                name.style.cssText = 'font-size: 13px; font-weight: 600; color: #F1F5F9; min-width: 80px;';
-                name.textContent = p.name;
-
-                const stats = document.createElement('div');
-                stats.style.cssText = 'display: flex; gap: 8px; flex-wrap: wrap; justify-content: flex-end;';
-
-                [
-                    { label: '🎯', value: p.ace, color: '#a78bfa' },
-                    { label: '⚡', value: p.attack, color: '#4C8DFF' },
-                    { label: '🛡️', value: p.block, color: '#34d399' }
-                ].forEach(s => {
-                    const stat = document.createElement('div');
-                    stat.style.cssText = 'display: flex; flex-direction: column; align-items: center; gap: 2px;';
-                    stat.innerHTML = `<span style="font-size: 10px;">${s.label}</span><span style="font-size: 14px; font-weight: 700; color: ${s.color};">${s.value}</span>`;
-                    stats.appendChild(stat);
-                });
-
-                [
-                    { label: '❌', value: p.fault, color: '#FF4D5E' },
-                    { label: '🏐', value: p.fault_service, color: '#FFB3BB' },
-                    { label: '💥', value: p.fault_attack, color: '#FFB3BB' }
-                ].forEach(s => {
-                    const stat = document.createElement('div');
-                    stat.className = 'fault-detail';
-                    stat.style.cssText = 'display: flex; flex-direction: column; align-items: center; gap: 2px;';
-                    stat.innerHTML = `<span style="font-size: 10px;">${s.label}</span><span style="font-size: 14px; font-weight: 700; color: ${s.color};">${s.value}</span>`;
-                    stats.appendChild(stat);
-                });
-
-                row.appendChild(name);
-                row.appendChild(stats);
-                section.appendChild(row);
-            });
-
-            const faultRow = document.createElement('div');
-            faultRow.style.cssText = 'margin-top: 8px; display: flex; flex-direction: column; gap: 6px;';
-            faultRow.innerHTML = `
-                <div style="display: flex; align-items: center; justify-content: space-between; padding: 10px 12px; border-radius: 12px; background: rgba(255,107,107,0.08); border: 1px solid rgba(255,107,107,0.15);">
-                    <span style="font-size: 13px; color: #FF4D5E;">❌ Fautes</span>
-                    <span style="font-size: 16px; font-weight: 700; color: #FF4D5E;">${team.faults}</span>
-                </div>
-                <div style="display: flex; align-items: center; justify-content: space-between; padding: 10px 12px; border-radius: 12px; background: rgba(255,107,107,0.06); border: 1px solid rgba(255,107,107,0.1);">
-                    <span style="font-size: 13px; color: #FFB3BB;">🏐 Fautes de service</span>
-                    <span style="font-size: 16px; font-weight: 700; color: #FFB3BB;">${team.faults_service}</span>
-                </div>
-                <div style="display: flex; align-items: center; justify-content: space-between; padding: 10px 12px; border-radius: 12px; background: rgba(255,107,107,0.06); border: 1px solid rgba(255,107,107,0.1);">
-                    <span style="font-size: 13px; color: #FFB3BB;">💥 Fautes d'attaque</span>
-                    <span style="font-size: 16px; font-weight: 700; color: #FFB3BB;">${team.faults_attack}</span>
-                </div>
-            `;
-            section.appendChild(faultRow);
-            container.appendChild(section);
-        });
-    }
-
-    // Coordonnées des postes sur le dessin du terrain : l'équipe 1 joue à gauche, l'équipe 2 à droite
-    function positionsMap(teamNum) {
-        const map = {};
-        Object.entries(courtLayouts[courtSizes[teamNum]]).forEach(([pos, [depth, side]]) => {
-            map[pos] = teamNum === 1
-                ? { left: `${14 + depth * 24}%`, top: `${25 + side * 50}%` }
-                : { left: `${79 - depth * 24}%`, top: `${75 - side * 50}%` };
-        });
-        return map;
-    }
-
-    // Déplacement en pointer events : même code pour la souris et le doigt
-    // selectedChip : joueur sélectionné par un simple toucher / clic { team, player, bench }
-    let selectedChip = null;
-    const teamColors = { 1: '#FF4D5E', 2: '#4C8DFF' };
-
-    function openPositions() { selectedChip = null; renderPositions(); document.getElementById('modal-positions').classList.remove('hidden'); }
-    function closePositions() { document.getElementById('modal-positions').classList.add('hidden'); }
-    function renderPositions() {
-        renderTeamPositions(1, 'positions-team1', positionsMap(1), teamColors[1]);
-        renderTeamPositions(2, 'positions-team2', positionsMap(2), teamColors[2]);
-        renderBench(1); renderBench(2);
-    }
-
-    function isSelected(player) { return selectedChip && selectedChip.player.id === player.id; }
-
-    // Remplaçants d'une équipe, à glisser sur un joueur du terrain pour le remplacer
-    function renderBench(teamNum) {
-        const container = document.getElementById(`bench-team${teamNum}`); container.innerHTML = '';
-        if (!benchPlayers[teamNum].length) {
-            container.innerHTML = '<span style="font-size: 11px; color: #5B6B88; align-self: center;">Aucun remplaçant</span>';
-            return;
-        }
-        benchPlayers[teamNum].forEach(p => {
-            const el = document.createElement('div');
-            el.className = 'bench-chip'; el.dataset.team = teamNum; el.dataset.playerId = p.id;
-            el.style.cssText = `position: relative; background: ${teamColors[teamNum]}; opacity: 0.85; border-radius: 50%; width: 40px; height: 40px; display: flex; align-items: center; justify-content: center; font-size: 9px; font-weight: 700; color: white; text-align: center; cursor: grab; box-shadow: ${isSelected(p) ? '0 0 0 3px #D7FF3A,' : ''} 0 2px 8px rgba(0,0,0,0.4); border: 2px dashed rgba(255,255,255,0.5); user-select: none; touch-action: none;`;
-            el.textContent = p.name.split(' ')[0];
-            el.title = p.name;
-            el.addEventListener('pointerdown', e => startPositionDrag(e, el, p, teamNum, true));
-            container.appendChild(el);
-        });
-    }
-
-    function renderTeamPositions(teamNum, containerId, posMap, color) {
-        const container = document.getElementById(containerId); container.innerHTML = '';
-        // Les deux calques couvrent tout le terrain : seuls les zones et les joueurs captent le pointeur
-        container.style.pointerEvents = 'none';
-        Object.entries(posMap).forEach(([pos, coords]) => {
-            const zone = document.createElement('div');
-            zone.className = 'pos-zone'; zone.dataset.team = teamNum; zone.dataset.position = pos;
-            zone.style.cssText = `position: absolute; left: ${coords.left}; top: ${coords.top}; transform: translate(-50%, -50%); width: 52px; height: 52px; border-radius: 50%; border: 2px dashed rgba(255,255,255,0.2); z-index: 5; pointer-events: auto;`;
-            zone.addEventListener('click', () => {
-                if (selectedChip && selectedChip.team === teamNum && !selectedChip.bench) swapPositions(teamNum, selectedChip.player, parseInt(pos));
-            });
-            container.appendChild(zone);
-        });
-        positionPlayers[teamNum].forEach(p => {
-            const pos = posMap[p.position]; if (!pos) return;
-            const el = document.createElement('div');
-            el.style.cssText = `position: absolute; left: ${pos.left}; top: ${pos.top}; transform: translate(-50%, -50%); background: ${color}; border-radius: 50%; width: 40px; height: 40px; display: flex; align-items: center; justify-content: center; font-size: 9px; font-weight: 700; color: white; text-align: center; cursor: grab; box-shadow: ${isSelected(p) ? '0 0 0 3px #D7FF3A,' : ''} 0 2px 8px rgba(0,0,0,0.4); border: 2px solid rgba(255,255,255,0.3); user-select: none; z-index: 10; touch-action: none; pointer-events: auto;`;
-            el.textContent = p.name.split(' ')[0];
-            el.title = p.name;
-            el.addEventListener('pointerdown', e => startPositionDrag(e, el, p, teamNum, false));
-            container.appendChild(el);
-        });
-    }
-
-    // Cible la plus proche du pointeur parmi les éléments donnés (poste ou remplaçant)
-    function nearestTarget(elements, x, y) {
-        let best = null, bestDist = 45;
-        elements.forEach(target => {
-            const r = target.getBoundingClientRect();
-            const dist = Math.hypot(x - (r.left + r.width / 2), y - (r.top + r.height / 2));
-            if (dist < bestDist) { best = target; bestDist = dist; }
-        });
-        return best;
-    }
-
-    // Cibles possibles : un joueur du terrain vise un poste ou un remplaçant ; un remplaçant vise un poste occupé
-    function dropTargets(teamNum, fromBench) {
-        const zones = [...document.querySelectorAll(`.pos-zone[data-team="${teamNum}"]`)]
-            .filter(z => !fromBench || positionPlayers[teamNum].some(p => p.position === parseInt(z.dataset.position)));
-        return fromBench ? zones : [...zones, ...document.querySelectorAll(`.bench-chip[data-team="${teamNum}"]`)];
-    }
-
-    function highlight(target, on) {
-        if (!target) return;
-        if (target.classList.contains('pos-zone')) target.style.borderColor = on ? 'rgba(255,255,255,0.8)' : 'rgba(255,255,255,0.2)';
-        else target.style.outline = on ? '3px solid #D7FF3A' : '';
-    }
-
-    function startPositionDrag(e, el, player, teamNum, fromBench) {
-        e.preventDefault();
-        if (readOnly) return; // consultation seule : pas de déplacement
-        try { el.setPointerCapture(e.pointerId); } catch (err) { /* pointeur déjà relâché */ }
-        const area = el.parentElement.getBoundingClientRect();
-        const startX = e.clientX, startY = e.clientY;
-        const targets = dropTargets(teamNum, fromBench);
-        let moved = false, target = null;
-
-        el.onpointermove = ev => {
-            if (!moved && Math.hypot(ev.clientX - startX, ev.clientY - startY) < 6) return;
-            moved = true;
-            el.style.cursor = 'grabbing'; el.style.zIndex = 20;
-            if (fromBench) {
-                // Remplaçant : déplacé depuis sa place dans le banc
-                el.style.transform = `translate(${ev.clientX - startX}px, ${ev.clientY - startY}px)`;
-            } else {
-                el.style.left = `${ev.clientX - area.left}px`;
-                el.style.top  = `${ev.clientY - area.top}px`;
-            }
-            highlight(target, false);
-            target = nearestTarget(targets, ev.clientX, ev.clientY);
-            highlight(target, true);
-        };
-        el.onpointerup = () => {
-            el.onpointermove = el.onpointerup = el.onpointercancel = null;
-            if (moved) {
-                selectedChip = null;
-                if (target) dropOn(teamNum, player, fromBench, target);
-                else renderPositions(); // lâché ailleurs : retour à sa place
-                return;
-            }
-            handleTap(teamNum, player, fromBench);
-        };
-        el.onpointercancel = () => { el.onpointermove = el.onpointerup = el.onpointercancel = null; renderPositions(); };
-    }
-
-    function dropOn(teamNum, player, fromBench, target) {
-        if (target.classList.contains('bench-chip')) {
-            const benchPlayer = benchPlayers[teamNum].find(p => p.id === parseInt(target.dataset.playerId));
-            return substitutePlayers(teamNum, player, benchPlayer);
-        }
-        const targetPos = parseInt(target.dataset.position);
-        if (!fromBench) return swapPositions(teamNum, player, targetPos);
-        substitutePlayers(teamNum, positionPlayers[teamNum].find(p => p.position === targetPos), player);
-    }
-
-    // Simple toucher / clic : sélection, puis échange ou remplacement avec le 2e joueur touché
-    function handleTap(teamNum, player, fromBench) {
-        const previous = selectedChip;
-        if (!previous || previous.team !== teamNum || previous.player.id === player.id || (previous.bench && fromBench)) {
-            selectedChip = previous && previous.player.id === player.id ? null : { team: teamNum, player, bench: fromBench };
-            return renderPositions();
-        }
-        selectedChip = null;
-        if (!previous.bench && !fromBench) return swapPositions(teamNum, previous.player, player.position);
-        // Un joueur du terrain et un remplaçant : remplacement
-        substitutePlayers(teamNum, fromBench ? previous.player : player, fromBench ? player : previous.player);
-    }
-
-    // Le remplaçant prend le poste du joueur qui sort, et ce dernier passe sur le banc
-    function substitutePlayers(teamNum, outPlayer, inPlayer) {
-        selectedChip = null;
-        if (!outPlayer || !inPlayer) return renderPositions();
-        const position = positionPlayers[teamNum].find(p => p.id === outPlayer.id)?.position;
-        courtPlayers[teamNum] = [...courtPlayers[teamNum].filter(p => p.id !== outPlayer.id), { id: inPlayer.id, name: inPlayer.name }];
-        benchPlayers[teamNum] = [...benchPlayers[teamNum].filter(p => p.id !== inPlayer.id), { id: outPlayer.id, name: outPlayer.name }];
-        positionPlayers[teamNum] = positionPlayers[teamNum].filter(p => p.id !== outPlayer.id);
-        if (position) positionPlayers[teamNum].push({ id: inPlayer.id, name: inPlayer.name, position });
-        renderPositions();
-
-        fetch(`/game/${gameId}/substitution`, { method: 'POST', headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ team_id: teamNum === 1 ? team1Id : team2Id, player_out_id: outPlayer.id, player_in_id: inPlayer.id })
-        }).then(r => { if (!r.ok) throw new Error(); }).catch(() => {
-            alert('Le remplacement n\'a pas pu être enregistré : la page va être rechargée.');
-            location.reload();
-        });
-    }
-
-    function swapPositions(teamNum, player, targetPos) {
-        selectedChip = null;
-        if (readOnly) return renderPositions();
-        if (targetPos !== player.position) {
-            const targetPlayer = positionPlayers[teamNum].find(p => p.position === targetPos);
-            if (targetPlayer) targetPlayer.position = player.position;
-            player.position = targetPos;
-            savePositions(teamNum);
-        }
-        renderPositions();
-    }
-
-    function savePositions(teamNum) {
-        fetch(`/game/${gameId}/positions`, { method: 'POST', headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ team_id: teamNum === 1 ? team1Id : team2Id, positions: positionPlayers[teamNum].map(p => ({ player_id: p.id, position: p.position })) })
-        });
-    }
-
-    function openEndGame(winnerName, setsTeam1, setsTeam2) {
-        document.getElementById('end-winner-name').textContent = winnerName;
-        document.getElementById('end-sets-team1').textContent = setsTeam1;
-        document.getElementById('end-sets-team2').textContent = setsTeam2;
-        document.getElementById('modal-end-game').classList.remove('hidden');
-    }
-
-    function continueMatch() {
-        fetch(`/game/${gameId}/continue`, { method: 'POST', headers: { 'Content-Type': 'application/json' } })
-        .then(r => r.json()).then(data => {
-            // Même mise à jour qu'après un point : nouveau set, score à 0, service alterné, composition
-            document.getElementById('modal-end-game').classList.add('hidden');
-            updateScore(data);
-        });
-    }
-
-    function openMenu() { document.getElementById('modal-menu').classList.remove('hidden'); }
-    function closeMenu() { document.getElementById('modal-menu').classList.add('hidden'); }
-
-    let renameTeam = null, renamePlayer = null;
-
-    function openRename() {
-        renameTeam = null; renamePlayer = null;
-        closeMenu();
-        document.getElementById('rename-step-team').classList.remove('hidden');
-        document.getElementById('rename-step-player').classList.add('hidden');
-        document.getElementById('rename-step-input').classList.add('hidden');
-        document.getElementById('rename-title').textContent = 'Modifier un nom';
-        document.getElementById('modal-rename').classList.remove('hidden');
-    }
-
-    function closeRename() { document.getElementById('modal-rename').classList.add('hidden'); }
-
-    function renameSelectTeam(teamNumber) {
-        renameTeam = teamNumber;
-        const list = document.getElementById('rename-players-list'); list.innerHTML = '';
-        [...courtPlayers[teamNumber], ...benchPlayers[teamNumber]].forEach(p => {
-            const btn = document.createElement('button');
-            btn.className = 'player-btn'; btn.textContent = p.name;
-            btn.onclick = () => renameSelectPlayer(p); list.appendChild(btn);
-        });
-        document.getElementById('rename-step-team').classList.add('hidden');
-        document.getElementById('rename-step-player').classList.remove('hidden');
-        document.getElementById('rename-title').textContent = 'Joueur à renommer';
-    }
-
-    function renameSelectPlayer(player) {
-        renamePlayer = player;
-        const input = document.getElementById('rename-input');
-        input.value = player.name;
-        document.getElementById('rename-error').classList.add('hidden');
-        document.getElementById('rename-step-player').classList.add('hidden');
-        document.getElementById('rename-step-input').classList.remove('hidden');
-        document.getElementById('rename-title').textContent = 'Modifier un nom';
-        input.focus(); input.select();
-    }
-
-    function submitRename() {
-        const name = document.getElementById('rename-input').value.trim();
-        const error = document.getElementById('rename-error');
-        if (!name) {
-            error.textContent = 'Le nom ne peut pas être vide';
-            error.classList.remove('hidden');
-            return;
-        }
-        fetch(`/game/${gameId}/player/${renamePlayer.id}/rename`, { method: 'POST', headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ name })
-        }).then(r => r.ok ? r.json() : Promise.reject()).then(data => {
-            // Le même joueur peut apparaître dans plusieurs listes
-            [courtPlayers, benchPlayers, positionPlayers].forEach(lists => {
-                [1, 2].forEach(t => lists[t].forEach(p => { if (p.id === data.player_id) p.name = data.name; }));
-            });
-            closeRename();
-        }).catch(() => {
-            error.textContent = 'Erreur lors de l\'enregistrement';
-            error.classList.remove('hidden');
-        });
-    }
-
-    document.getElementById('rename-input').addEventListener('keydown', e => { if (e.key === 'Enter') submitRename(); });
-
-    // Composition de début de set : chaque équipe redéfinit ses 6 joueurs et leurs positions
-    let lineupData = null, lineupTeam = null;
-
-    function openLineup() {
-        fetch(`/game/${gameId}/lineup`).then(r => r.json()).then(data => {
-            lineupData = data;
-            document.getElementById('modal-lineup').classList.remove('hidden');
-            renderLineup(1);
-        });
-    }
-
-    function nextLineupStep() {
-        if (lineupTeam === 1) renderLineup(2);
-        else document.getElementById('modal-lineup').classList.add('hidden');
-    }
-
-    // Recopie la composition (lineupData) dans les listes locales de l'équipe
-    function applyLineup(teamNum) {
-        const players = lineupData[teamNum === 1 ? team1Id : team2Id] ?? [];
-        courtPlayers[teamNum]    = players.filter(p => p.on_court).map(p => ({ id: p.id, name: p.name }));
-        benchPlayers[teamNum]    = players.filter(p => !p.on_court).map(p => ({ id: p.id, name: p.name }));
-        positionPlayers[teamNum] = players.filter(p => p.on_court && p.position !== null).map(p => ({ id: p.id, name: p.name, position: p.position }));
-    }
-
-    function keepLineup() {
-        applyLineup(lineupTeam);
-        nextLineupStep();
-    }
-
-    function renderLineup(teamNum) {
-        lineupTeam = teamNum;
-        const players = lineupData[teamNum === 1 ? team1Id : team2Id] ?? [];
-        // Pas assez de joueurs pour remplir le terrain, ou adversaire non renseigné (joueurs « IC1 »…) : rien à composer
-        if (players.length < courtSizes[teamNum] || players.every(p => /^IC\d+$/.test(p.name))) { keepLineup(); return; }
-        const teamLabel = document.getElementById('lineup-team');
-        teamLabel.textContent = teamNum === 1 ? '{{ team1.name|e('js') }}' : '{{ team2.name|e('js') }}';
-        teamLabel.style.color = teamNum === 1 ? '#FF4D5E' : '#4C8DFF';
-        document.getElementById('lineup-title').textContent = `Composition du set ${document.getElementById('manche-number').textContent}`;
-        document.getElementById('lineup-error').classList.add('hidden');
-
-        // Une ligne avant (filet) puis une ligne arrière, de gauche à droite vu depuis le fond du terrain
-        const layout = courtLayouts[courtSizes[teamNum]];
-        const byDepth = front => Object.keys(layout).map(Number)
-            .filter(pos => (layout[pos][0] >= 0.5) === front)
-            .sort((a, b) => layout[a][1] - layout[b][1]);
-        const grid = document.getElementById('lineup-grid'); grid.innerHTML = '';
-        [byDepth(true), byDepth(false)].filter(row => row.length).forEach(row => {
-          const rowEl = document.createElement('div');
-          rowEl.style.cssText = 'display: flex; justify-content: center; gap: 8px;';
-          grid.appendChild(rowEl);
-          row.forEach(pos => {
-            const cell = document.createElement('label');
-            cell.style.cssText = 'display: flex; flex-direction: column; gap: 4px; font-size: 11px; color: #5B6B88; text-align: center; width: calc((100% - 16px) / 3);';
-            cell.textContent = `Poste ${pos}${pos === 1 ? ' (service)' : ''}`;
-            const select = document.createElement('select');
-            select.dataset.position = pos;
-            select.style.cssText = 'width: 100%; padding: 10px 4px; border-radius: 10px; border: 1px solid rgba(255,255,255,0.15); background: #070B14; color: #F1F5F9; font-size: 12px; font-weight: 600;';
-            select.add(new Option('—', ''));
-            players.forEach(p => select.add(new Option(p.name, p.id, false, p.on_court && p.position === pos)));
-            cell.appendChild(select);
-            rowEl.appendChild(cell);
-          });
-        });
-    }
-
-    function submitLineup() {
-        const error = document.getElementById('lineup-error');
-        const positions = [...document.querySelectorAll('#lineup-grid select')]
-            .map(s => ({ player_id: parseInt(s.value), position: parseInt(s.dataset.position) }));
-        const ids = positions.map(p => p.player_id).filter(id => !isNaN(id));
-        const size = courtSizes[lineupTeam];
-        if (ids.length !== size || new Set(ids).size !== size) {
-            error.textContent = `Choisis ${size} joueur${size > 1 ? 's' : ''} différent${size > 1 ? 's' : ''}`;
-            error.classList.remove('hidden');
-            return;
-        }
-        const teamId = lineupTeam === 1 ? team1Id : team2Id;
-        fetch(`/game/${gameId}/lineup`, { method: 'POST', headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ team_id: teamId, positions })
-        }).then(r => r.ok ? r.json() : r.json().then(d => Promise.reject(d.error))).then(() => {
-            // Mise à jour de l'état local avec la composition validée
-            lineupData[teamId].forEach(p => {
-                const chosen = positions.find(c => c.player_id === p.id);
-                p.on_court = !!chosen; p.position = chosen ? chosen.position : null;
-            });
-            applyLineup(lineupTeam);
-            nextLineupStep();
-        }).catch(msg => {
-            error.textContent = msg || 'Erreur lors de l\'enregistrement';
-            error.classList.remove('hidden');
-        });
-    }
-
-    // Match terminé : on rouvre la fin de match (PDF, set supplémentaire, accueil)
-    {% if game.status == 'finished' %}
-    openEndGame('{{ (game.winnerTeam ? game.winnerTeam.name : '-')|e('js') }}', {{ setsTeam1 }}, {{ setsTeam2 }});
-    // Rechargement de la page entre deux sets : la composition n'a pas encore été faite
-    // Match du club : les titulaires viennent des joueurs cochés, la composition se fait dès le 1er set
-    {% elseif not readOnly and (currentManche.number > 1 or game.club) and currentManche.points|filter(p => not p.isCancelled)|length == 0 %}
-    openLineup();
-    {% endif %}
-
-    function endMatch() {
-        if (confirm('Terminer le match définitivement ?')) {
-            fetch(`/game/${gameId}/end`, { method: 'POST', headers: { 'Content-Type': 'application/json' } })
-            .then(r => r.json()).then(data => { closeMenu(); openEndGame(data.winner_name ?? '-', data.sets_team1, data.sets_team2); });
-        }
-    }
-</script>
+{# État initial du tableau de marque, lu par public/js/scoreboard.js (aucun script inline : CSP stricte) #}
+<script type="application/json" id="scoreboard-data">{{ scoreboard|json_encode(constant('JSON_HEX_TAG') b-or constant('JSON_HEX_AMP') b-or constant('JSON_HEX_APOS') b-or constant('JSON_HEX_QUOT'))|raw }}</script>
+<script src="{{ asset('js/scoreboard.js') }}" defer></script>
 
 {% endblock %}

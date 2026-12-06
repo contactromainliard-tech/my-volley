@@ -78,7 +78,7 @@ final class ClubMatchController extends AbstractClubController
         $gameFactory->addPlayers($game, $team2, $opponentPlayers);
         $gameFactory->start($game);
 
-        return $this->redirectToRoute('app_game_view', ['id' => $game->getId()]);
+        return $this->redirectToRoute('app_game_view', ['publicId' => $game->getPublicId()]);
     }
 
     #[Route('/club/matches', name: 'app_club_matches', methods: ['GET'])]

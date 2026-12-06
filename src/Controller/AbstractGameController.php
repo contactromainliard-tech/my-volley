@@ -24,9 +24,11 @@ abstract class AbstractGameController extends AbstractController
     {
     }
 
-    protected function findGame(int $id): Game
+    // Match désigné par son identifiant public (jamais par son identifiant numérique interne)
+    protected function findGame(string $publicId): Game
     {
-        return $this->entityManager->getRepository(Game::class)->find($id) ?? throw $this->createNotFoundException('Match introuvable');
+        return $this->entityManager->getRepository(Game::class)->findOneBy(['publicId' => $publicId])
+            ?? throw $this->createNotFoundException('Match introuvable');
     }
 
     /**

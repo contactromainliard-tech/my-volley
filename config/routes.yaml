@@ -3,3 +3,7 @@ controllers:
         path: ../src/Controller/
         namespace: App\Controller
     type: attribute
+    # Identifiant public d'une partie (voir Game::PUBLIC_ID_PATTERN) : toute autre valeur ne correspond à aucune route
+    requirements:
+        publicId: '[0-9a-f]{24}'
+        playerId: '\d+'

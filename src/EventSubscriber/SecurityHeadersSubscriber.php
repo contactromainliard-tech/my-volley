@@ -36,9 +36,10 @@ final class SecurityHeadersSubscriber implements EventSubscriberInterface
         $headers->set('Permissions-Policy', 'camera=(), microphone=(), geolocation=(), payment=()');
         $headers->set('Cross-Origin-Opener-Policy', 'same-origin');
 
-        // La barre de debug Symfony (dev) a ses propres besoins : pas de CSP sur ses routes
+        // Politique par défaut, sauf si la page en définit une plus stricte (tableau de marque)
+        // et sauf pour la barre de debug Symfony (dev), qui a ses propres besoins
         $path = $event->getRequest()->getPathInfo();
-        if (!str_starts_with($path, '/_wdt') && !str_starts_with($path, '/_profiler')) {
+        if (!$headers->has('Content-Security-Policy') && !str_starts_with($path, '/_wdt') && !str_starts_with($path, '/_profiler')) {
             $headers->set('Content-Security-Policy', self::CONTENT_SECURITY_POLICY);
         }
     }

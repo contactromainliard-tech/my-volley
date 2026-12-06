@@ -151,7 +151,7 @@ abstract class FunctionalTestCase extends WebTestCase
         $game = $this->reload($game);
         $team = $teamNumber === 1 ? $game->getTeam1() : $game->getTeam2();
 
-        return $this->postJson("/game/{$game->getId()}/add-point", [
+        return $this->postJson("/game/{$game->getPublicId()}/add-point", [
             'manche_id' => $game->getCurrentManche()->getId(),
             'team_id'   => $team->getId(),
             'type'      => $type,

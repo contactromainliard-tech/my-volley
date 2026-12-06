@@ -64,7 +64,7 @@ final class InjectionTest extends FunctionalTestCase
     public function testSqlPayloadsInJsonAndUrlParametersAreRejected(string $payload): void
     {
         $game = $this->createGame();
-        $id = $game->getId();
+        $id = $game->getPublicId();
 
         // Type de point : liste blanche
         $this->postJson("/game/$id/add-point", ['manche_id' => $game->getCurrentManche()->getId(), 'team_id' => $game->getTeam1()->getId(), 'type' => $payload]);
@@ -72,7 +72,7 @@ final class InjectionTest extends FunctionalTestCase
         // Identifiants : seuls des entiers sont acceptés
         $this->postJson("/game/$id/add-point", ['manche_id' => $payload, 'team_id' => $game->getTeam1()->getId(), 'type' => 'ace']);
         $this->assertStatus(404);
-        $this->postJson('/game/service', ['game_id' => $id, 'service_team_id' => $payload]);
+        $this->postJson("/game/$id/service", ['service_team_id' => $payload]);
         $this->assertStatus(404);
         // Paramètres d'URL non numériques : la route ne correspond pas
         $this->client->request('GET', '/game/' . rawurlencode($payload));
@@ -113,10 +113,10 @@ final class InjectionTest extends FunctionalTestCase
     {
         $xss = '<script>alert("xss")</script><img src=x onerror=alert(1)>';
         $game = $this->createGame(null, 2, [], $xss, 'Équipe 2');
-        $this->postJson("/game/{$game->getId()}/player/{$game->getTeam2()->getGamePlayers()->first()->getPlayer()->getId()}/rename", ['name' => $xss]);
+        $this->postJson("/game/{$game->getPublicId()}/player/{$game->getTeam2()->getGamePlayers()->first()->getPlayer()->getId()}/rename", ['name' => $xss]);
         $this->assertStatus(200);
 
-        $this->client->request('GET', "/game/{$game->getId()}");
+        $this->client->request('GET', "/game/{$game->getPublicId()}");
         $html = (string) $this->client->getResponse()->getContent();
         self::assertStringNotContainsString('<script>alert("xss")</script>', $html);
         self::assertStringNotContainsString('<img src=x onerror', $html);

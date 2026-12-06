@@ -9,7 +9,7 @@ final class SecurityHeadersTest extends FunctionalTestCase
     public function testSecurityHeadersOnPagesAndApi(): void
     {
         $game = $this->createGame();
-        foreach (['/', "/game/{$game->getId()}", "/game/{$game->getId()}/stats"] as $url) {
+        foreach (['/', "/game/{$game->getPublicId()}", "/game/{$game->getPublicId()}/stats"] as $url) {
             $this->client->request('GET', $url);
             self::assertResponseHeaderSame('X-Content-Type-Options', 'nosniff');
             self::assertResponseHeaderSame('X-Frame-Options', 'DENY');

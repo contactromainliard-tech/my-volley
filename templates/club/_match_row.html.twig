@@ -3,7 +3,7 @@
 {% set team2 = game.teams|last %}
 {% set sets1 = game.manches|filter(m => m.winnerTeam and m.winnerTeam.id == team1.id)|length %}
 {% set sets2 = game.manches|filter(m => m.winnerTeam and m.winnerTeam.id == team2.id)|length %}
-<a href="{{ path('app_game_view', {id: game.id}) }}" class="list-row" style="text-decoration: none; color: inherit;">
+<a href="{{ path('app_game_view', {publicId: game.publicId}) }}" class="list-row" style="text-decoration: none; color: inherit;">
     <div style="min-width: 0;">
         <div style="font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">
             <span style="color: var(--home-text);">{{ team1.name }}</span>

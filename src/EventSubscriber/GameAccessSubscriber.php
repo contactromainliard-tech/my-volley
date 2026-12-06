@@ -7,7 +7,6 @@ use App\Entity\User;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\SecurityBundle\Security;
 use Symfony\Component\EventDispatcher\EventSubscriberInterface;
-use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpKernel\Event\RequestEvent;
 use Symfony\Component\HttpKernel\KernelEvents;
 use Symfony\Component\Security\Core\Exception\AccessDeniedException;
@@ -34,12 +33,13 @@ final class GameAccessSubscriber implements EventSubscriberInterface
             return;
         }
 
-        $gameId = $this->findGameId($event->getRequest());
-        if (!$gameId) {
+        // Toutes les routes d'une partie portent son identifiant public dans l'URL
+        $publicId = $event->getRequest()->attributes->get('publicId');
+        if (!is_string($publicId)) {
             return;
         }
 
-        $game = $this->entityManager->getRepository(Game::class)->find($gameId);
+        $game = $this->entityManager->getRepository(Game::class)->findOneBy(['publicId' => $publicId]);
         $club = $game?->getClub();
         if (!$club) {
             return;
@@ -58,24 +58,5 @@ final class GameAccessSubscriber implements EventSubscriberInterface
         if (!$membership->canManage() && !$event->getRequest()->isMethodSafe()) {
             throw new AccessDeniedException('Saisie réservée aux coachs et administrateurs du club');
         }
-    }
-
-    private function findGameId(Request $request): ?int
-    {
-        $route = (string) $request->attributes->get('_route');
-
-        if ($request->attributes->has('gameId')) {
-            return (int) $request->attributes->get('gameId');
-        }
-        if ($route === 'app_game_view') {
-            return (int) $request->attributes->get('id');
-        }
-        if ($route === 'app_game_service') {
-            $data = json_decode($request->getContent(), true);
-
-            return isset($data['game_id']) ? (int) $data['game_id'] : null;
-        }
-
-        return null;
     }
 }

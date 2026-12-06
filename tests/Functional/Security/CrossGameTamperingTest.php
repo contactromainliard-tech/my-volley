@@ -25,7 +25,7 @@ final class CrossGameTamperingTest extends FunctionalTestCase
 
     public function testCannotScoreInAnotherGamesSet(): void
     {
-        $this->postJson("/game/{$this->publicGame->getId()}/add-point", [
+        $this->postJson("/game/{$this->publicGame->getPublicId()}/add-point", [
             'manche_id' => $this->clubGame->getCurrentManche()->getId(),
             'team_id'   => $this->publicGame->getTeam1()->getId(),
             'type'      => 'ace',
@@ -36,7 +36,7 @@ final class CrossGameTamperingTest extends FunctionalTestCase
 
     public function testCannotScoreForAnotherGamesTeam(): void
     {
-        $this->postJson("/game/{$this->publicGame->getId()}/add-point", [
+        $this->postJson("/game/{$this->publicGame->getPublicId()}/add-point", [
             'manche_id' => $this->publicGame->getCurrentManche()->getId(),
             'team_id'   => $this->clubGame->getTeam1()->getId(),
             'type'      => 'ace',
@@ -49,7 +49,7 @@ final class CrossGameTamperingTest extends FunctionalTestCase
     {
         $foreignPlayer = $this->clubGame->getGamePlayers()->first()->getPlayer();
         foreach (['player_id', 'server_id'] as $field) {
-            $this->postJson("/game/{$this->publicGame->getId()}/add-point", [
+            $this->postJson("/game/{$this->publicGame->getPublicId()}/add-point", [
                 'manche_id' => $this->publicGame->getCurrentManche()->getId(),
                 'team_id'   => $this->publicGame->getTeam1()->getId(),
                 'type'      => 'ace',
@@ -66,14 +66,14 @@ final class CrossGameTamperingTest extends FunctionalTestCase
         $team2Player = $game->getTeam2()->getGamePlayers()->first()->getPlayer();
 
         // Un ace de l'équipe 1 ne peut pas être attribué à un joueur de l'équipe 2…
-        $this->postJson("/game/{$game->getId()}/add-point", [
+        $this->postJson("/game/{$game->getPublicId()}/add-point", [
             'manche_id' => $game->getCurrentManche()->getId(), 'team_id' => $game->getTeam1()->getId(),
             'type' => 'ace', 'player_id' => $team2Player->getId(),
         ]);
         $this->assertStatus(404);
 
         // …mais une faute de l'équipe 2 qui donne le point à l'équipe 1, oui
-        $this->postJson("/game/{$game->getId()}/add-point", [
+        $this->postJson("/game/{$game->getPublicId()}/add-point", [
             'manche_id' => $game->getCurrentManche()->getId(), 'team_id' => $game->getTeam1()->getId(),
             'type' => 'fault', 'player_id' => $team2Player->getId(),
         ]);
@@ -82,8 +82,7 @@ final class CrossGameTamperingTest extends FunctionalTestCase
 
     public function testCannotSetServiceToAnotherGamesTeam(): void
     {
-        $this->postJson('/game/service', [
-            'game_id'         => $this->publicGame->getId(),
+        $this->postJson("/game/{$this->publicGame->getPublicId()}/service", [
             'service_team_id' => $this->clubGame->getTeam1()->getId(),
         ]);
         $this->assertStatus(404);
@@ -94,7 +93,7 @@ final class CrossGameTamperingTest extends FunctionalTestCase
     {
         $foreignTeam = $this->clubGame->getTeam1();
         $foreignPlayers = $foreignTeam->getGamePlayers()->getValues();
-        $id = $this->publicGame->getId();
+        $id = $this->publicGame->getPublicId();
 
         $this->postJson("/game/$id/positions", ['team_id' => $foreignTeam->getId(), 'positions' => [
             ['player_id' => $foreignPlayers[0]->getPlayer()->getId(), 'position' => 2],
@@ -134,7 +133,7 @@ final class CrossGameTamperingTest extends FunctionalTestCase
             [['player_id' => "$onCourt", 'position' => 1]],  // types incorrects
             'pas un tableau',
         ] as $positions) {
-            $this->postJson("/game/{$game->getId()}/positions", ['team_id' => $team->getId(), 'positions' => $positions]);
+            $this->postJson("/game/{$game->getPublicId()}/positions", ['team_id' => $team->getId(), 'positions' => $positions]);
             $this->assertStatus(400);
         }
     }
@@ -142,7 +141,7 @@ final class CrossGameTamperingTest extends FunctionalTestCase
     public function testFinishedGameRejectsNewPoints(): void
     {
         $game = $this->publicGame;
-        $this->postJson("/game/{$game->getId()}/end");
+        $this->postJson("/game/{$game->getPublicId()}/end");
         $this->assertStatus(200);
 
         $this->scorePoint($game, 1);

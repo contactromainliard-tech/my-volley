@@ -11,11 +11,11 @@ use Symfony\Component\Routing\Attribute\Route;
 // Joueurs d'un match : remplacements, noms, composition et positions sur le terrain
 final class GamePlayerController extends AbstractGameController
 {
-    #[Route('/game/{gameId}/substitution', name: 'app_game_substitution', methods: ['POST'])]
-    public function substitute(int $gameId, Request $request): JsonResponse
+    #[Route('/game/{publicId}/substitution', name: 'app_game_substitution', methods: ['POST'])]
+    public function substitute(string $publicId, Request $request): JsonResponse
     {
         $data = $this->jsonBody($request);
-        $game = $this->findGame($gameId);
+        $game = $this->findGame($publicId);
         $team = $this->requireTeam($game, $data['team_id'] ?? null);
         $playerOut = $this->optionalPlayer($game, $data['player_out_id'] ?? null, $team);
         $playerIn  = $this->optionalPlayer($game, $data['player_in_id'] ?? null, $team);
@@ -33,8 +33,8 @@ final class GamePlayerController extends AbstractGameController
         return new JsonResponse(['player_out_id' => $playerOut->getId(), 'player_in_id' => $playerIn->getId()]);
     }
 
-    #[Route('/game/{gameId}/player/{playerId}/rename', name: 'app_game_player_rename', methods: ['POST'])]
-    public function rename(int $gameId, int $playerId, Request $request): JsonResponse
+    #[Route('/game/{publicId}/player/{playerId}/rename', name: 'app_game_player_rename', methods: ['POST'])]
+    public function rename(string $publicId, int $playerId, Request $request): JsonResponse
     {
         $data = $this->jsonBody($request);
         $name = trim((string) ($data['name'] ?? ''));
@@ -43,19 +43,19 @@ final class GamePlayerController extends AbstractGameController
         }
 
         // Le joueur doit faire partie de ce match
-        $player = $this->optionalPlayer($this->findGame($gameId), $playerId);
+        $player = $this->optionalPlayer($this->findGame($publicId), $playerId);
         $player->setName($name);
         $this->entityManager->flush();
 
         return new JsonResponse(['player_id' => $player->getId(), 'name' => $player->getName()]);
     }
 
-    #[Route('/game/{gameId}/lineup', name: 'app_game_lineup', methods: ['GET'])]
-    public function lineup(int $gameId): JsonResponse
+    #[Route('/game/{publicId}/lineup', name: 'app_game_lineup', methods: ['GET'])]
+    public function lineup(string $publicId): JsonResponse
     {
         // Joueurs de chaque équipe, indexés par id d'équipe
         $result = [];
-        foreach ($this->findGame($gameId)->getGamePlayers() as $gamePlayer) {
+        foreach ($this->findGame($publicId)->getGamePlayers() as $gamePlayer) {
             $result[$gamePlayer->getTeam()->getId()][] = [
                 'id'       => $gamePlayer->getPlayer()->getId(),
                 'name'     => $gamePlayer->getPlayer()->getName(),
@@ -68,11 +68,11 @@ final class GamePlayerController extends AbstractGameController
     }
 
     // Composition complète d'une équipe (début de set) : autant de joueurs que de places, postes 1 à N
-    #[Route('/game/{gameId}/lineup', name: 'app_game_lineup_save', methods: ['POST'])]
-    public function saveLineup(int $gameId, Request $request): JsonResponse
+    #[Route('/game/{publicId}/lineup', name: 'app_game_lineup_save', methods: ['POST'])]
+    public function saveLineup(string $publicId, Request $request): JsonResponse
     {
         $data = $this->jsonBody($request);
-        $game = $this->findGame($gameId);
+        $game = $this->findGame($publicId);
         $team = $this->requireTeam($game, $data['team_id'] ?? null);
         $courtSize = $team->getCourtSize();
 
@@ -98,11 +98,11 @@ final class GamePlayerController extends AbstractGameController
     }
 
     // Échange de postes entre joueurs déjà sur le terrain
-    #[Route('/game/{gameId}/positions', name: 'app_game_positions', methods: ['POST'])]
-    public function updatePositions(int $gameId, Request $request): JsonResponse
+    #[Route('/game/{publicId}/positions', name: 'app_game_positions', methods: ['POST'])]
+    public function updatePositions(string $publicId, Request $request): JsonResponse
     {
         $data = $this->jsonBody($request);
-        $game = $this->findGame($gameId);
+        $game = $this->findGame($publicId);
         $team = $this->requireTeam($game, $data['team_id'] ?? null);
 
         $positions = $this->positionsByPlayer($data['positions'] ?? null);

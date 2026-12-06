@@ -21,25 +21,25 @@ final class AccessControlTest extends FunctionalTestCase
     {
         $game = $this->createGame($this->createClub());
 
-        $this->client->request('GET', "/game/{$game->getId()}");
+        $this->client->request('GET', "/game/{$game->getPublicId()}");
         self::assertResponseRedirects('/login');
-        $this->client->request('GET', "/game/{$game->getId()}/pdf");
+        $this->client->request('GET', "/game/{$game->getPublicId()}/pdf");
         self::assertResponseRedirects('/login');
-        $this->client->request('GET', "/game/{$game->getId()}/stats");
+        $this->client->request('GET', "/game/{$game->getPublicId()}/stats");
         self::assertResponseRedirects('/login');
     }
 
     public static function clubMatchRoutes(): iterable
     {
-        yield 'voir le match'      => ['GET', '/game/%d'];
-        yield 'statistiques'       => ['GET', '/game/%d/stats'];
-        yield 'composition'        => ['GET', '/game/%d/lineup'];
-        yield 'feuille PDF'        => ['GET', '/game/%d/pdf'];
-        yield 'ajouter un point'   => ['POST', '/game/%d/add-point'];
-        yield 'annuler un point'   => ['POST', '/game/%d/rollback'];
-        yield 'terminer le match'  => ['POST', '/game/%d/end'];
-        yield 'remplacement'       => ['POST', '/game/%d/substitution'];
-        yield 'positions'          => ['POST', '/game/%d/positions'];
+        yield 'voir le match'      => ['GET', '/game/%s'];
+        yield 'statistiques'       => ['GET', '/game/%s/stats'];
+        yield 'composition'        => ['GET', '/game/%s/lineup'];
+        yield 'feuille PDF'        => ['GET', '/game/%s/pdf'];
+        yield 'ajouter un point'   => ['POST', '/game/%s/add-point'];
+        yield 'annuler un point'   => ['POST', '/game/%s/rollback'];
+        yield 'terminer le match'  => ['POST', '/game/%s/end'];
+        yield 'remplacement'       => ['POST', '/game/%s/substitution'];
+        yield 'positions'          => ['POST', '/game/%s/positions'];
     }
 
     #[DataProvider('clubMatchRoutes')]
@@ -50,7 +50,7 @@ final class AccessControlTest extends FunctionalTestCase
         $this->addMember($this->createClub('Club B'), $intruder, ClubMember::ROLE_ADMIN);
         $this->client->loginUser($intruder);
 
-        $this->client->request($method, sprintf($url, $game->getId()), [], [], ['CONTENT_TYPE' => 'application/json'], '{}');
+        $this->client->request($method, sprintf($url, $game->getPublicId()), [], [], ['CONTENT_TYPE' => 'application/json'], '{}');
         $this->assertStatus(403);
     }
 
@@ -61,7 +61,7 @@ final class AccessControlTest extends FunctionalTestCase
         $this->addMember($this->createClub('Club B'), $intruder, ClubMember::ROLE_ADMIN);
         $this->client->loginUser($intruder);
 
-        $this->postJson('/game/service', ['game_id' => $game->getId(), 'service_team_id' => $game->getTeam1()->getId()]);
+        $this->postJson("/game/{$game->getPublicId()}/service", ['service_team_id' => $game->getTeam1()->getId()]);
         $this->assertStatus(403);
         self::assertNull($this->reload($game)->getServiceTeam());
     }
@@ -74,7 +74,7 @@ final class AccessControlTest extends FunctionalTestCase
         $this->addMember($club, $player, ClubMember::ROLE_PLAYER);
         $this->client->loginUser($player);
 
-        $this->client->request('GET', "/game/{$game->getId()}");
+        $this->client->request('GET', "/game/{$game->getPublicId()}");
         $this->assertStatus(200);
         $this->scorePoint($game, 1);
         $this->assertStatus(403);

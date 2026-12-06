@@ -12,11 +12,11 @@ use Symfony\Component\Routing\Attribute\Route;
 // Saisie des points pendant le match, annulation et statistiques
 final class PointController extends AbstractGameController
 {
-    #[Route('/game/{gameId}/add-point', name: 'app_add_point', methods: ['POST'])]
-    public function add(int $gameId, Request $request, ScoreKeeper $scoreKeeper): JsonResponse
+    #[Route('/game/{publicId}/add-point', name: 'app_add_point', methods: ['POST'])]
+    public function add(string $publicId, Request $request, ScoreKeeper $scoreKeeper): JsonResponse
     {
         $data = $this->jsonBody($request);
-        $game = $this->findGame($gameId);
+        $game = $this->findGame($publicId);
 
         // Tout ce qui est reçu doit appartenir à ce match, et le set doit être celui en cours
         $manche = $this->requireManche($game, $data['manche_id'] ?? null);
@@ -39,11 +39,11 @@ final class PointController extends AbstractGameController
         return new JsonResponse(['point_id' => $point->getId()] + $scoreKeeper->state($game));
     }
 
-    #[Route('/game/{gameId}/rollback', name: 'app_rollback', methods: ['POST'])]
-    public function rollback(int $gameId, Request $request, ScoreKeeper $scoreKeeper): JsonResponse
+    #[Route('/game/{publicId}/rollback', name: 'app_rollback', methods: ['POST'])]
+    public function rollback(string $publicId, Request $request, ScoreKeeper $scoreKeeper): JsonResponse
     {
         $this->jsonBody($request);
-        $game = $this->findGame($gameId);
+        $game = $this->findGame($publicId);
 
         $point = $scoreKeeper->rollback($game);
         if (!$point) {
@@ -53,9 +53,9 @@ final class PointController extends AbstractGameController
         return new JsonResponse(['point_id' => $point->getId()] + $scoreKeeper->state($game));
     }
 
-    #[Route('/game/{gameId}/stats', name: 'app_stats', methods: ['GET'])]
-    public function stats(int $gameId, GameStats $gameStats): JsonResponse
+    #[Route('/game/{publicId}/stats', name: 'app_stats', methods: ['GET'])]
+    public function stats(string $publicId, GameStats $gameStats): JsonResponse
     {
-        return new JsonResponse($gameStats->forGame($this->findGame($gameId)));
+        return new JsonResponse($gameStats->forGame($this->findGame($publicId)));
     }
 }

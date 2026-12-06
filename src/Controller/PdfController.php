@@ -11,11 +11,11 @@ use Symfony\Component\Routing\Attribute\Route;
 // Feuille de match PDF, avec ou sans les fautes nominatives
 final class PdfController extends AbstractGameController
 {
-    #[Route('/game/{gameId}/pdf', name: 'app_game_pdf', methods: ['GET'])]
-    public function generate(int $gameId, Request $request): Response
+    #[Route('/game/{publicId}/pdf', name: 'app_game_pdf', methods: ['GET'])]
+    public function generate(string $publicId, Request $request): Response
     {
         $spoil = $request->query->getBoolean('spoil', true);
-        $game = $this->findGame($gameId);
+        $game = $this->findGame($publicId);
         $team1 = $game->getTeam1();
         $team2 = $game->getTeam2();
         if (!$team1 || !$team2) {
