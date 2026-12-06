@@ -87,6 +87,7 @@
     </div>
     <input type="hidden" name="_token" value="{{ token }}">
     <button type="submit" class="btn btn-primary btn-block">Enregistrer</button>
+    {% include 'legal/_players_note.html.twig' with { context: 'club' } %}
 </form>
 
 {% if player.gamePlayers is empty %}

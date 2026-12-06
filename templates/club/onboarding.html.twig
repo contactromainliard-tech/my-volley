@@ -26,5 +26,6 @@
     <input type="hidden" name="_token" value="{{ csrf_token('club') }}">
     <button type="submit" class="btn btn-block">Rejoindre</button>
     <p class="muted" style="margin-top: 10px;">Demande le code à un administrateur du club : il y a un code pour les coachs et un code pour les joueurs.</p>
+    <p class="gdpr-note">En rejoignant un club, ton nom devient visible par ses membres et ton e-mail par ses administrateurs. <a href="{{ path('app_privacy') }}">Données et droits</a></p>
 </form>
 {% endblock %}

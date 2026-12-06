@@ -25,8 +25,17 @@
         <label class="form-label" for="password">Mot de passe</label>
         <input type="password" id="password" name="password" required minlength="8" autocomplete="new-password" placeholder="8 caractères minimum" class="form-input">
     </div>
+    <div class="form-row">
+        <label class="consent">
+            <input type="checkbox" name="accept_terms" value="1" required {{ accept_terms ? 'checked' }}>
+            <span>J'ai lu la <a href="{{ path('app_privacy') }}" target="_blank">politique de confidentialité</a> et les <a href="{{ path('app_legal_notice') }}" target="_blank">mentions légales</a>, et j'ai au moins 15 ans (ou l'accord d'un représentant légal).</span>
+        </label>
+    </div>
     <input type="hidden" name="_csrf_token" value="{{ csrf_token('register') }}">
     <button type="submit" class="btn btn-primary btn-block" style="margin-top: 6px;">Créer mon compte</button>
+    <p class="gdpr-note">
+        Ton e-mail, ton nom et ton mot de passe (chiffré) servent uniquement à créer et sécuriser ton compte et à gérer ton club, par {{ legal.publisher_name ?: legal.site_name }}. Ils ne sont ni vendus ni utilisés pour de la publicité, et sont conservés jusqu'à la suppression du compte. Tu peux y accéder, les rectifier ou les faire supprimer : <a href="{{ path('app_privacy') }}">en savoir plus sur tes données et tes droits</a>.
+    </p>
 </form>
 
 <p class="muted" style="text-align: center;">

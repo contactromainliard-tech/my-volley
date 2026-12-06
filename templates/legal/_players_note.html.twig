@@ -1,0 +1,13 @@
+{#
+    Information RGPD affichée près des champs où l'on saisit le nom de joueurs (personnes tierces).
+    Paramètre : context = 'quick' (match rapide, consultable via son lien) ou 'club' (réservé aux membres).
+#}
+<p class="gdpr-note">
+    {% if context|default('club') == 'quick' %}
+        Les noms saisis servent uniquement à la marque et aux statistiques de ce match. <strong>Toute personne qui a le lien du match peut le consulter</strong> : un prénom, un surnom ou des initiales suffisent.
+    {% else %}
+        Les fiches joueurs ne sont visibles que par les membres du club et servent aux feuilles de match et aux statistiques. Saisis seulement le nécessaire (un prénom ou un surnom suffit) ; elles peuvent être modifiées ou supprimées à tout moment.
+    {% endif %}
+    Pense à informer les joueurs concernés, et leurs parents pour les mineurs.
+    <a href="{{ path('app_privacy') }}">Données et droits</a>
+</p>

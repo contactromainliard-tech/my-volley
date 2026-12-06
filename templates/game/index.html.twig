@@ -52,6 +52,8 @@
     </div>
     {% endfor %}
 
+    {% include 'legal/_players_note.html.twig' with { context: 'quick' } %}
+
     <button type="submit" class="btn btn-primary btn-large btn-block" style="margin-top: var(--space-2);">
         Lancer le match →
     </button>

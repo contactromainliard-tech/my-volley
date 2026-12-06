@@ -95,6 +95,7 @@
     {% include 'game/_format.html.twig' %}
 
     <button type="submit" class="btn btn-primary btn-block" style="padding: 16px; font-size: 16px;">🏐 Lancer le match →</button>
+    {% include 'legal/_players_note.html.twig' with { context: 'club' } %}
 </form>
 
 <script>

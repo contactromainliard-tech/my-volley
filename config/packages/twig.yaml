@@ -1,5 +1,26 @@
 twig:
     file_name_pattern: '*.twig'
+    globals:
+        # Informations légales affichées dans les mentions légales et la politique de confidentialité.
+        # À compléter avant la mise en production : toute valeur vide s'affiche « [À compléter] ».
+        legal:
+            site_name: 'MyVolley'
+            site_url: ''
+            # Éditeur du site (personne physique ou morale) et responsable des traitements
+            publisher_name: ''
+            publisher_status: ''        # ex : particulier, association loi 1901, auto-entrepreneur, SAS…
+            publisher_address: ''
+            publisher_siret: ''         # laisser vide si non applicable
+            publication_director: ''
+            contact_email: ''           # adresse de contact, aussi utilisée pour les demandes RGPD
+            # Hébergeur du site
+            host_name: ''
+            host_address: ''
+            host_phone: ''
+            # Durées de conservation
+            inactive_account_retention: ''        # ex : '3 ans' — à renseigner seulement si une purge des comptes inactifs est mise en place
+            quick_match_retention: ''             # durée de conservation des matchs rapides (sans compte)
+            last_update: '06/12/2026'
 
 when@test:
     twig:

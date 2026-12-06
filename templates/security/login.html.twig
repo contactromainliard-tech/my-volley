@@ -21,6 +21,7 @@
     </div>
     <input type="hidden" name="_csrf_token" value="{{ csrf_token('authenticate') }}">
     <button type="submit" class="btn btn-primary btn-block" style="margin-top: 6px;">Se connecter</button>
+    <p class="gdpr-note">Un cookie de connexion est déposé pour te garder connecté 30 jours sur cet appareil. <a href="{{ path('app_privacy') }}">Données et cookies</a></p>
 </form>
 
 <p class="muted" style="text-align: center;">

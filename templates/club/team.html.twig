@@ -56,6 +56,7 @@
         <input type="hidden" name="_token" value="{{ token }}">
         <button type="submit" class="btn">Créer</button>
     </form>
+    {% include 'legal/_players_note.html.twig' with { context: 'club' } %}
 </div>
 
 {# ── Réglages ── #}

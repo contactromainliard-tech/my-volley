@@ -1,0 +1,2 @@
+{# Affiche une information légale, ou un repère visible tant qu'elle n'est pas renseignée (config/packages/twig.yaml) #}
+{% macro v(value, hint) %}{% if value is not empty %}{{ value }}{% else %}<span class="todo">[À compléter{{ hint ? ' : ' ~ hint }}]</span>{% endif %}{% endmacro %}

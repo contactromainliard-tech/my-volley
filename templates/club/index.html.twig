@@ -120,6 +120,7 @@
             <input type="hidden" name="_token" value="{{ token }}">
             <button type="submit" class="btn">+ Ajouter</button>
         </form>
+        {% include 'legal/_players_note.html.twig' with { context: 'club' } %}
     {% endif %}
 </div>
 
@@ -136,7 +137,8 @@
         <div class="list-row" style="flex-wrap: wrap;">
             <div style="min-width: 0;">
                 <div style="font-weight: 600;">{{ member.user.displayName }}{% if member.user == app.user %} <span class="muted">(toi)</span>{% endif %}</div>
-                <div class="muted">{{ member.user.email }}</div>
+                {# E-mail réservé aux administrateurs (minimisation RGPD) #}
+                {% if membership.isAdmin or member.user == app.user %}<div class="muted">{{ member.user.email }}</div>{% endif %}
                 {# Fiche joueur reliée au compte #}
                 {% if membership.canManage %}
                     <form method="post" action="{{ path('app_club_member_player', {id: member.id}) }}" style="margin-top: 6px;">

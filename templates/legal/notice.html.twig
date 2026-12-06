@@ -1,0 +1,47 @@
+{% extends 'layout.html.twig' %}
+{% import 'legal/_macros.html.twig' as l %}
+
+{% block title %}Mentions légales - MyVolley{% endblock %}
+{% block container_width %}760px{% endblock %}
+
+{% block content %}
+<h1 class="page-title">Mentions légales</h1>
+<p class="page-subtitle">Dernière mise à jour : {{ legal.last_update }}</p>
+
+<div class="legal">
+    <p>Conformément aux articles 6-III et 19 de la loi n° 2004-575 du 21 juin 2004 pour la confiance dans l'économie numérique (LCEN), voici les informations relatives à l'éditeur et à l'hébergeur du site {{ legal.site_name }}{% if legal.site_url %} ({{ legal.site_url }}){% endif %}.</p>
+
+    <h2>Éditeur du site</h2>
+    <ul>
+        <li><strong>Nom ou raison sociale :</strong> {{ l.v(legal.publisher_name) }}</li>
+        <li><strong>Statut :</strong> {{ l.v(legal.publisher_status, 'particulier, association, société…') }}</li>
+        <li><strong>Adresse :</strong> {{ l.v(legal.publisher_address) }}</li>
+        {% if legal.publisher_siret %}<li><strong>SIRET / RNA :</strong> {{ legal.publisher_siret }}</li>{% endif %}
+        <li><strong>Contact :</strong> {% if legal.contact_email %}<a href="mailto:{{ legal.contact_email }}">{{ legal.contact_email }}</a>{% else %}{{ l.v('', 'adresse e-mail') }}{% endif %}</li>
+        <li><strong>Directeur de la publication :</strong> {{ l.v(legal.publication_director) }}</li>
+    </ul>
+    <p>Un éditeur non professionnel peut, selon la loi, ne communiquer au public que le nom de son hébergeur, à condition de lui avoir transmis ses coordonnées complètes.</p>
+
+    <h2>Hébergeur</h2>
+    <ul>
+        <li><strong>Nom :</strong> {{ l.v(legal.host_name) }}</li>
+        <li><strong>Adresse :</strong> {{ l.v(legal.host_address) }}</li>
+        <li><strong>Téléphone :</strong> {{ l.v(legal.host_phone) }}</li>
+    </ul>
+
+    <h2>Propriété intellectuelle</h2>
+    <p>La structure du site, ses textes, son graphisme et son code sont la propriété de l'éditeur, sauf mention contraire. Toute reproduction ou réutilisation sans autorisation est interdite.</p>
+    <p>Les polices Inter et Barlow Condensed sont distribuées sous licence SIL Open Font License 1.1. Les icônes sont issues de Heroicons (licence MIT).</p>
+    <p>Les noms d'équipes, de joueurs et les données de match saisis par les utilisateurs restent sous leur responsabilité.</p>
+
+    <h2>Responsabilité</h2>
+    <p>{{ legal.site_name }} est un outil de marque et de statistiques fourni tel quel. L'éditeur s'efforce d'assurer l'exactitude et la disponibilité du service, sans pouvoir le garantir. Les feuilles de match générées n'ont pas de valeur officielle auprès d'une fédération.</p>
+    <p>Les utilisateurs s'engagent à ne saisir que des informations licites et à respecter les droits des personnes dont ils enregistrent le nom (voir la <a href="{{ path('app_privacy') }}">politique de confidentialité</a>).</p>
+
+    <h2>Données personnelles et cookies</h2>
+    <p>Le traitement des données personnelles et l'usage des cookies sont décrits dans la <a href="{{ path('app_privacy') }}">politique de confidentialité</a>.</p>
+
+    <h2>Droit applicable</h2>
+    <p>Les présentes mentions sont régies par le droit français. En cas de litige, et à défaut de solution amiable, les tribunaux français sont compétents.</p>
+</div>
+{% endblock %}

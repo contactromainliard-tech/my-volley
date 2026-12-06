@@ -16,5 +16,13 @@
     {% endfor %}
 
     {% block content %}{% endblock %}
+
+    <footer class="site-legal">
+        <span>© {{ 'now'|date('Y') }} {{ legal.site_name }}</span>
+        <nav aria-label="Informations légales">
+            <a href="{{ path('app_legal_notice') }}">Mentions légales</a>
+            <a href="{{ path('app_privacy') }}">Confidentialité & cookies</a>
+        </nav>
+    </footer>
 </div>
 {% endblock %}

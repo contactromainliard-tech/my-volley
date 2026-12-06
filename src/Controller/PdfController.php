@@ -63,7 +63,7 @@ final class PdfController extends AbstractController
 
         $html = $this->renderView($template, [
             // Chemin des polices embarquées (Barlow Condensed), lu par les @font-face du PDF
-            'fontDir'        => str_replace('\\', '/', $this->getParameter('kernel.project_dir')).'/resources/fonts',
+            'fontDir'        => str_replace('\\', '/', $this->getParameter('kernel.project_dir')).'/public/fonts',
             'game'           => $game,
             'teams'          => $gameTeam,
             'manches'        => $gameScores,
@@ -92,7 +92,7 @@ final class PdfController extends AbstractController
     }
 
     /**
-     * Dompdf peut lire les polices du projet (resources/fonts) et met leurs métriques en cache dans var/dompdf.
+     * Dompdf peut lire les polices du site (public/fonts) et met leurs métriques en cache dans var/dompdf.
      */
     private function dompdfOptions(): Options
     {
@@ -103,7 +103,7 @@ final class PdfController extends AbstractController
         }
 
         $options = new Options();
-        $options->setChroot([$projectDir.'/resources/fonts']);
+        $options->setChroot([$projectDir.'/public/fonts']);
         $options->setFontDir($fontCache);
         $options->setFontCache($fontCache);
 

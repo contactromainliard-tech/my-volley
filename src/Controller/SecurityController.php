@@ -55,6 +55,9 @@ final class SecurityController extends AbstractController
             if (mb_strlen($password) < 8) {
                 $errors[] = 'Le mot de passe doit faire au moins 8 caractères.';
             }
+            if (!$request->request->getBoolean('accept_terms')) {
+                $errors[] = 'Merci de confirmer avoir lu la politique de confidentialité.';
+            }
 
             if (!$errors) {
                 $user = new User();
@@ -76,6 +79,7 @@ final class SecurityController extends AbstractController
             'errors'       => $errors,
             'email'        => $email,
             'display_name' => $displayName,
+            'accept_terms' => $request->request->getBoolean('accept_terms'),
         ]);
     }
 

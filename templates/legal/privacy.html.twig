@@ -1,0 +1,95 @@
+{% extends 'layout.html.twig' %}
+{% import 'legal/_macros.html.twig' as l %}
+
+{% block title %}Politique de confidentialité - MyVolley{% endblock %}
+{% block container_width %}760px{% endblock %}
+
+{% block content %}
+{% set contact %}{% if legal.contact_email %}<a href="mailto:{{ legal.contact_email }}">{{ legal.contact_email }}</a>{% else %}{{ l.v('', 'adresse e-mail de contact') }}{% endif %}{% endset %}
+
+<h1 class="page-title">Confidentialité</h1>
+<p class="page-subtitle">Politique de confidentialité et cookies · dernière mise à jour : {{ legal.last_update }}</p>
+
+<div class="legal">
+    <p>Cette page explique quelles données personnelles {{ legal.site_name }} traite, pourquoi, combien de temps et quels sont vos droits, conformément au Règlement général sur la protection des données (RGPD) et à la loi Informatique et Libertés.</p>
+
+    <h2>Responsable du traitement</h2>
+    <p>{{ l.v(legal.publisher_name, 'éditeur du site') }}, {{ l.v(legal.publisher_address, 'adresse') }}. Contact : {{ contact }}.</p>
+
+    <h2>Données traitées</h2>
+    <h3>Compte utilisateur</h3>
+    <p>Adresse e-mail, nom affiché, mot de passe (stocké uniquement sous forme chiffrée et irréversible) et date de création du compte.</p>
+
+    <h3>Espace club</h3>
+    <p>Nom du club, codes d'invitation, liste des membres avec leur rôle (admin, coach, joueur), date d'adhésion et, le cas échéant, le lien entre un compte et sa fiche joueur.</p>
+
+    <h3>Joueurs et matchs</h3>
+    <p>Noms des équipes et des joueurs, numéros de maillot, composition et positions sur le terrain, et le détail de chaque point (type de point, joueur concerné, serveur). Ces données permettent de calculer des statistiques individuelles : points marqués, fautes, efficacité.</p>
+    <p>Ces informations sont saisies par les coachs, les administrateurs du club ou la personne qui crée un match rapide. <strong>Il leur appartient d'informer les joueurs concernés</strong> et, pour les mineurs, leurs représentants légaux. Un prénom, un surnom ou des initiales suffisent au fonctionnement de l'application.</p>
+
+    <h3>Données techniques</h3>
+    <p>Les journaux techniques du serveur (adresse IP, date, page demandée) peuvent être conservés par l'hébergeur pour la sécurité et le bon fonctionnement du service.</p>
+
+    <h2>Finalités et bases légales</h2>
+    <div class="table-wrap">
+        <table>
+            <thead><tr><th>Finalité</th><th>Base légale (art. 6 RGPD)</th></tr></thead>
+            <tbody>
+                <tr><td>Créer et gérer votre compte, vous authentifier</td><td>Exécution du service demandé (contrat)</td></tr>
+                <tr><td>Gérer le club, ses équipes, ses membres et ses joueurs</td><td>Exécution du service demandé (contrat)</td></tr>
+                <tr><td>Marquer les matchs, calculer les statistiques, générer les feuilles de match PDF</td><td>Exécution du service demandé (contrat) ; intérêt légitime du club à suivre ses matchs pour les joueurs sans compte</td></tr>
+                <tr><td>Sécuriser le service et prévenir les abus</td><td>Intérêt légitime</td></tr>
+            </tbody>
+        </table>
+    </div>
+    <p>Aucune donnée n'est utilisée à des fins publicitaires, vendue ou cédée à des tiers. Aucune décision automatisée ni aucun profilage n'est réalisé.</p>
+
+    <h2>Qui a accès aux données ?</h2>
+    <ul>
+        <li><strong>Membres d'un club</strong> : votre nom affiché est visible par les membres du club, votre adresse e-mail uniquement par ses administrateurs.</li>
+        <li><strong>Matchs du club</strong> : uniquement les membres du club. Les comptes joueurs peuvent consulter, seuls les coachs et administrateurs peuvent modifier.</li>
+        <li><strong>Matchs rapides (sans compte)</strong> : toute personne disposant du lien du match peut le consulter et le modifier. N'y saisissez pas d'informations que vous ne souhaitez pas partager.</li>
+        <li><strong>Feuilles de match PDF</strong> : la personne qui les télécharge peut les diffuser. Une version sans les fautes nominatives est proposée.</li>
+        <li><strong>Prestataire</strong> : l'hébergeur du site ({{ l.v(legal.host_name, 'hébergeur') }}), qui agit pour notre compte.</li>
+    </ul>
+
+    <h2>Services tiers</h2>
+    <p>Le site ne fait appel à aucun service tiers : pas de régie publicitaire, pas d'outil de mesure d'audience, pas de réseau social, et les polices de caractères sont hébergées sur le site lui-même. Vos données ne sont pas transférées hors de l'Union européenne, sous réserve de la localisation de l'hébergeur.</p>
+
+    <h2>Durées de conservation</h2>
+    <ul>
+        <li><strong>Compte</strong> : jusqu'à la suppression du compte{% if legal.inactive_account_retention %}, ou après {{ legal.inactive_account_retention }} sans aucune connexion{% endif %}.</li>
+        <li><strong>Données du club, joueurs et matchs</strong> : tant que le club existe, ou jusqu'à leur suppression par un coach ou un administrateur.</li>
+        <li><strong>Matchs rapides</strong> : {{ l.v(legal.quick_match_retention, 'durée de conservation') }}.</li>
+        <li><strong>Journaux techniques</strong> : 12 mois maximum.</li>
+    </ul>
+
+    <h2>Cookies</h2>
+    <p>{{ legal.site_name }} n'utilise <strong>aucun cookie publicitaire ni de mesure d'audience</strong>. Seuls des cookies strictement nécessaires au fonctionnement sont déposés ; ils sont exemptés de consentement (article 82 de la loi Informatique et Libertés).</p>
+    <div class="table-wrap">
+        <table>
+            <thead><tr><th>Cookie</th><th>Rôle</th><th>Durée</th></tr></thead>
+            <tbody>
+                <tr><td>PHPSESSID</td><td>Session : garder la connexion et protéger les formulaires</td><td>Fin de la session</td></tr>
+                <tr><td>REMEMBERME</td><td>Rester connecté sur cet appareil après connexion</td><td>30 jours</td></tr>
+            </tbody>
+        </table>
+    </div>
+    <p>Vous pouvez supprimer ces cookies à tout moment depuis votre navigateur ; il faudra alors vous reconnecter.</p>
+
+    <h2>Sécurité</h2>
+    <p>Les mots de passe sont chiffrés de manière irréversible, les formulaires sont protégés contre les requêtes frauduleuses et l'accès aux données d'un club est réservé à ses membres.</p>
+
+    <h2>Vos droits</h2>
+    <p>Vous disposez d'un droit d'accès, de rectification, d'effacement, de limitation, de portabilité et d'opposition sur vos données, ainsi que du droit de définir des directives sur leur sort après votre décès.</p>
+    <p>Les coachs et administrateurs d'un club peuvent modifier ou supprimer les fiches joueurs depuis l'application. Pour toute autre demande, notamment la modification de votre nom affiché ou la suppression de votre compte, écrivez à {{ contact }}. Une réponse vous sera apportée dans un délai d'un mois.</p>
+    <p>Si vous êtes un joueur enregistré par un club sans avoir de compte, vous pouvez exercer ces droits auprès du club ou à la même adresse.</p>
+    <p>Si vous estimez que vos droits ne sont pas respectés, vous pouvez adresser une réclamation à la <a href="https://www.cnil.fr/fr/plaintes" target="_blank" rel="noopener">CNIL</a>.</p>
+
+    <h2>Mineurs</h2>
+    <p>La création d'un compte est réservée aux personnes de 15 ans et plus, ou aux plus jeunes avec l'accord d'un représentant légal. Les clubs qui enregistrent des joueurs mineurs s'engagent à en informer leurs représentants légaux.</p>
+
+    <h2>Modifications</h2>
+    <p>Cette politique peut évoluer. La date de dernière mise à jour figure en haut de la page.</p>
+</div>
+{% endblock %}

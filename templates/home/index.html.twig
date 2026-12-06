@@ -21,6 +21,7 @@
 <style>
     .home { overflow-x: clip; }
     .home section { margin-bottom: 72px; }
+    .home section.final { margin-bottom: 0; }
     .eyebrow { margin-bottom: var(--space-3); }
     .h-display {
         font-family: var(--font-display); font-weight: 800; text-transform: uppercase;
@@ -131,9 +132,6 @@
     .final .btn-dark:hover { background: #1a2236; }
     .final .btn-outline { background: transparent; color: var(--text-on-accent); border-color: rgba(10,15,26,0.35); }
 
-    .site-footer { display: flex; justify-content: space-between; gap: var(--space-4); flex-wrap: wrap; padding: var(--space-6) 0 0; border-top: 1px solid var(--border-subtle); color: var(--text-muted); font-size: 13px; }
-    .site-footer a { color: var(--text-secondary); text-decoration: none; }
-    .site-footer a:hover { color: var(--text-primary); }
 
     @media (max-width: 860px) {
         .hero { grid-template-columns: 1fr; gap: var(--space-8); }
@@ -315,17 +313,5 @@
         </div>
     </section>
 
-    <footer class="site-footer">
-        <span>© {{ 'now'|date('Y') }} MyVolley</span>
-        <span style="display: flex; gap: var(--space-5);">
-            <a href="{{ path('app_game_new') }}">Match rapide</a>
-            {% if app.user %}
-                <a href="{{ path('app_club') }}">Mon club</a>
-            {% else %}
-                <a href="{{ path('app_login') }}">Connexion</a>
-                <a href="{{ path('app_register') }}">Créer un compte</a>
-            {% endif %}
-        </span>
-    </footer>
 </div>
 {% endblock %}
