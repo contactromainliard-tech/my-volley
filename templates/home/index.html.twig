@@ -83,8 +83,6 @@
     .preview-sheet .label-caps { margin-bottom: var(--space-2); color: var(--home-text); }
     .chips { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
     .chips span { padding: 7px 8px; border-radius: var(--radius-sm); background: var(--bg-surface); border: 1px solid var(--border-subtle); font-size: 12px; font-weight: 600; }
-    .chips span::before { content: ''; display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: var(--success); margin-right: 6px; vertical-align: middle; }
-    .chips span.f::before { background: var(--danger); }
     .chips span.on { border-color: var(--volt); background: var(--volt-soft); }
 
     /* ── Fonctionnalités ── */
@@ -100,8 +98,7 @@
     .feature.wide { grid-column: span 2; display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-6); align-items: center; }
     .types { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-2); }
     .types span { display: flex; align-items: center; gap: var(--space-2); padding: 10px var(--space-3); border-radius: var(--radius-md); background: var(--bg-raised); border: 1px solid var(--border-subtle); font-weight: 600; font-size: 13px; }
-    .types i { width: 8px; height: 8px; border-radius: 50%; background: var(--success); }
-    .types i.f { background: var(--danger); }
+    .types i { font-style: normal; font-size: 16px; line-height: 1; }
 
     /* ── Étapes ── */
     .steps { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--space-4); counter-reset: step; }
@@ -194,8 +191,8 @@
             <div class="preview-sheet">
                 <p class="label-caps">Point pour Équipe 1</p>
                 <div class="chips">
-                    <span>Ace</span><span class="on">Attaque</span><span>Block</span>
-                    <span class="f">Faute</span><span class="f">F. service</span><span class="f">F. attaque</span>
+                    <span>🎯 Ace</span><span class="on">⚡ Attaque</span><span>🛡️ Block</span>
+                    <span>❌ Faute</span><span>🏐 F. service</span><span>💥 F. attaque</span>
                 </div>
             </div>
         </div>
@@ -216,9 +213,9 @@
                     <p>Un appui sur « + Point », le type de point, le joueur : c'est noté. Le service, les sets et le set décisif sont gérés automatiquement, et une erreur s'annule en un geste.</p>
                 </div>
                 <div class="types">
-                    <span><i></i>Ace</span><span><i class="f"></i>Faute</span>
-                    <span><i></i>Attaque</span><span><i class="f"></i>Faute de service</span>
-                    <span><i></i>Block</span><span><i class="f"></i>Faute d'attaque</span>
+                    <span><i aria-hidden="true">🎯</i>Ace</span><span><i aria-hidden="true">❌</i>Faute</span>
+                    <span><i aria-hidden="true">⚡</i>Attaque</span><span><i aria-hidden="true">🏐</i>Faute de service</span>
+                    <span><i aria-hidden="true">🛡️</i>Block</span><span><i aria-hidden="true">💥</i>Faute d'attaque</span>
                 </div>
             </div>
             <div class="feature">

@@ -152,7 +152,7 @@
     .stats-player { font-size: 13px; font-weight: 600; min-width: 80px; }
     .stats-values { display: flex; gap: var(--space-3); flex-wrap: wrap; justify-content: flex-end; }
     .stat { display: flex; flex-direction: column; align-items: center; gap: 2px; min-width: 34px; }
-    .stat-label { font-size: 9px; text-transform: uppercase; letter-spacing: .06em; color: var(--text-muted); }
+    .stat-label { font-size: 14px; line-height: 1; }
     .stat-value { font-size: 14px; font-weight: 700; }
     .stat.gain .stat-value { color: var(--success); }
     .stat.fault .stat-value { color: var(--danger); }
@@ -318,17 +318,17 @@
             <div class="point-group">
                 <p class="label-caps">Point gagnant</p>
                 <div class="point-grid">
-                    <button class="point-tile gain" data-action="select-type" data-arg="ace"><span class="dot"></span><strong>Ace</strong><small>Service direct gagnant</small></button>
-                    <button class="point-tile gain" data-action="select-type" data-arg="attack"><span class="dot"></span><strong>Attaque</strong><small>Smash ou feinte gagnante</small></button>
-                    <button class="point-tile gain" data-action="select-type" data-arg="block"><span class="dot"></span><strong>Block</strong><small>Contre gagnant au filet</small></button>
+                    <button class="point-tile gain" data-action="select-type" data-arg="ace"><span class="emoji" aria-hidden="true">🎯</span><strong>Ace</strong><small>Service direct gagnant</small></button>
+                    <button class="point-tile gain" data-action="select-type" data-arg="attack"><span class="emoji" aria-hidden="true">⚡</span><strong>Attaque</strong><small>Smash ou feinte gagnante</small></button>
+                    <button class="point-tile gain" data-action="select-type" data-arg="block"><span class="emoji" aria-hidden="true">🛡️</span><strong>Block</strong><small>Contre gagnant au filet</small></button>
                 </div>
             </div>
             <div class="point-group">
                 <p class="label-caps">Faute adverse</p>
                 <div class="point-grid">
-                    <button class="point-tile fault" data-action="select-type" data-arg="fault"><span class="dot"></span><strong>Faute</strong><small>Filet, pied, double touche…</small></button>
-                    <button class="point-tile fault" data-action="select-type" data-arg="fault_service"><span class="dot"></span><strong>Faute de service</strong><small>Service dehors ou dans le filet</small></button>
-                    <button class="point-tile fault" data-action="select-type" data-arg="fault_attack"><span class="dot"></span><strong>Faute d'attaque</strong><small>Attaque dehors ou dans le filet</small></button>
+                    <button class="point-tile fault" data-action="select-type" data-arg="fault"><span class="emoji" aria-hidden="true">❌</span><strong>Faute</strong><small>Filet, pied, double touche…</small></button>
+                    <button class="point-tile fault" data-action="select-type" data-arg="fault_service"><span class="emoji" aria-hidden="true">🏐</span><strong>Faute de service</strong><small>Service dehors ou dans le filet</small></button>
+                    <button class="point-tile fault" data-action="select-type" data-arg="fault_attack"><span class="emoji" aria-hidden="true">💥</span><strong>Faute d'attaque</strong><small>Attaque dehors ou dans le filet</small></button>
                 </div>
             </div>
         </div>

@@ -407,9 +407,7 @@ a.list-row:hover { background: linear-gradient(90deg, transparent, rgba(255,255,
     cursor: pointer; transition: border-color .15s, background .15s;
 }
 .point-tile:hover { border-color: var(--volt); background: var(--volt-soft); }
-.point-tile .dot { width: 8px; height: 8px; border-radius: 50%; }
-.point-tile.gain .dot { background: var(--success); }
-.point-tile.fault .dot { background: var(--danger); }
+.point-tile .emoji { font-size: 24px; line-height: 1; }
 .point-tile strong { font-size: 16px; font-weight: 600; }
 .point-tile small { font-size: 12px; color: var(--text-muted); line-height: 1.4; }
 

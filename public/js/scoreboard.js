@@ -404,9 +404,22 @@
         return el;
     };
 
-    function statCell(label, value, className) {
+    // Emoji de chaque type de point (le libellé reste lisible au survol et par les lecteurs d'écran)
+    const POINT_TYPES = {
+        ace:           { emoji: '🎯', label: 'Ace', className: 'gain' },
+        attack:        { emoji: '⚡', label: 'Attaque', className: 'gain' },
+        block:         { emoji: '🛡️', label: 'Block', className: 'gain' },
+        fault:         { emoji: '❌', label: 'Faute', className: 'fault' },
+        fault_service: { emoji: '🏐', label: 'Faute de service', className: 'fault' },
+        fault_attack:  { emoji: '💥', label: 'Faute d\'attaque', className: 'fault' },
+    };
+
+    function statCell(type, value) {
+        const { emoji, label, className } = POINT_TYPES[type];
         const cell = element('div', 'stat ' + className);
-        cell.append(element('span', 'stat-label', label), element('span', 'stat-value', String(value)));
+        cell.title = label;
+        cell.setAttribute('aria-label', `${label} : ${value}`);
+        cell.append(element('span', 'stat-label', emoji), element('span', 'stat-value', String(value)));
         return cell;
     }
 
@@ -425,14 +438,11 @@
             team.players.forEach(p => {
                 const row = element('div', 'stats-row');
                 const values = element('div', 'stats-values');
-                values.append(
-                    statCell('Ace', p.ace, 'gain'), statCell('Att.', p.attack, 'gain'), statCell('Block', p.block, 'gain'),
-                    statCell('Faute', p.fault, 'fault'), statCell('F. serv.', p.fault_service, 'fault'), statCell('F. att.', p.fault_attack, 'fault'),
-                );
+                values.append(...Object.keys(POINT_TYPES).map(type => statCell(type, p[type])));
                 row.append(element('span', 'stats-player', p.name), values);
                 section.append(row);
             });
-            [['Fautes', team.faults], ['Fautes de service', team.faults_service], ['Fautes d\'attaque', team.faults_attack]].forEach(([label, value]) => {
+            [['❌ Fautes', team.faults], ['🏐 Fautes de service', team.faults_service], ['💥 Fautes d\'attaque', team.faults_attack]].forEach(([label, value]) => {
                 const total = element('div', 'stats-total');
                 total.append(element('span', '', label), element('strong', '', String(value)));
                 section.append(total);
