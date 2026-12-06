@@ -24,8 +24,10 @@ final class Version20261206150000 extends AbstractMigration
         $this->abortIf(!$this->connection->getDatabasePlatform() instanceof AbstractMySQLPlatform, 'Migration prévue pour MySQL / MariaDB.');
 
         $this->addSql('ALTER TABLE game ADD public_id VARCHAR(24) DEFAULT NULL');
-        // Parties existantes : 12 octets aléatoires en hexadécimal, comme bin2hex(random_bytes(12)) côté PHP
-        $this->addSql('UPDATE game SET public_id = LOWER(HEX(RANDOM_BYTES(12))) WHERE public_id IS NULL');
+        // Parties existantes : identifiant tiré en PHP (comme Game::__construct), compatible MySQL et toutes versions de MariaDB
+        foreach ($this->connection->fetchFirstColumn('SELECT id FROM game') as $id) {
+            $this->addSql('UPDATE game SET public_id = ? WHERE id = ?', [bin2hex(random_bytes(12)), (int) $id]);
+        }
         $this->addSql('ALTER TABLE game MODIFY public_id VARCHAR(24) NOT NULL');
         $this->addSql('CREATE UNIQUE INDEX UNIQ_232B318CB5B48B91 ON game (public_id)');
     }
