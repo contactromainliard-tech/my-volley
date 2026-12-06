@@ -16,7 +16,7 @@ final class ClubTeamController extends AbstractClubController
     public function create(Request $request, EntityManagerInterface $entityManager): Response
     {
         $this->requireCsrf($request);
-        $club = $this->requireMembership()->getClub();
+        $club = $this->requireCoach()->getClub();
 
         $name = $this->cleanName($request);
         if (!$name) {
@@ -54,6 +54,7 @@ final class ClubTeamController extends AbstractClubController
     public function rename(int $id, Request $request, EntityManagerInterface $entityManager): Response
     {
         $this->requireCsrf($request);
+        $this->requireCoach();
         $team = $this->findTeam($entityManager, $id);
 
         $name = $this->cleanName($request);
@@ -69,6 +70,7 @@ final class ClubTeamController extends AbstractClubController
     public function delete(int $id, Request $request, EntityManagerInterface $entityManager): Response
     {
         $this->requireCsrf($request);
+        $this->requireCoach();
         $team = $this->findTeam($entityManager, $id);
 
         // Les joueurs restent dans le club, seule l'équipe disparaît
@@ -83,7 +85,7 @@ final class ClubTeamController extends AbstractClubController
     public function addPlayer(int $id, Request $request, EntityManagerInterface $entityManager): Response
     {
         $this->requireCsrf($request);
-        $club = $this->requireMembership()->getClub();
+        $club = $this->requireCoach()->getClub();
         $team = $this->findTeam($entityManager, $id);
 
         // Joueur existant du club, ou nouveau joueur créé à la volée
@@ -114,7 +116,7 @@ final class ClubTeamController extends AbstractClubController
     public function removePlayer(int $id, int $playerId, Request $request, EntityManagerInterface $entityManager): Response
     {
         $this->requireCsrf($request);
-        $club = $this->requireMembership()->getClub();
+        $club = $this->requireCoach()->getClub();
         $team = $this->findTeam($entityManager, $id);
         $player = $this->requireInClub($entityManager->getRepository(Player::class)->find($playerId), $club);
 

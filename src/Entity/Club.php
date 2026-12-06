@@ -9,6 +9,9 @@ use Doctrine\ORM\Mapping as ORM;
 
 #[ORM\Entity(repositoryClass: ClubRepository::class)]
 #[ORM\UniqueConstraint(name: 'UNIQ_CLUB_INVITE_CODE', fields: ['invite_code'])]
+#[ORM\UniqueConstraint(name: 'UNIQ_CLUB_PLAYER_INVITE_CODE', fields: ['player_invite_code'])]
+// Nom unique : la collation de la base ignore majuscules et accents (« club test » = « Club Tést »)
+#[ORM\UniqueConstraint(name: 'UNIQ_CLUB_NAME', fields: ['name'])]
 class Club
 {
     #[ORM\Id]
@@ -16,12 +19,17 @@ class Club
     #[ORM\Column]
     private ?int $id = null;
 
-    #[ORM\Column(length: 255)]
+    public const NAME_MAX_LENGTH = 150;
+
+    #[ORM\Column(length: self::NAME_MAX_LENGTH)]
     private ?string $name = null;
 
-    // Code à transmettre pour rejoindre le club
+    // Codes à transmettre pour rejoindre le club : comme coach, ou comme joueur
     #[ORM\Column(length: 12)]
     private ?string $invite_code = null;
+
+    #[ORM\Column(length: 12)]
+    private ?string $player_invite_code = null;
 
     #[ORM\Column]
     private ?\DateTime $created_at = null;
@@ -106,6 +114,18 @@ class Club
     public function setInviteCode(string $invite_code): static
     {
         $this->invite_code = $invite_code;
+
+        return $this;
+    }
+
+    public function getPlayerInviteCode(): ?string
+    {
+        return $this->player_invite_code;
+    }
+
+    public function setPlayerInviteCode(string $player_invite_code): static
+    {
+        $this->player_invite_code = $player_invite_code;
 
         return $this;
     }

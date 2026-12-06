@@ -28,6 +28,17 @@ abstract class AbstractClubController extends AbstractController
         return $membership;
     }
 
+    // Admin ou coach : peut modifier équipes, joueurs et matchs
+    protected function requireCoach(): ClubMember
+    {
+        $membership = $this->requireMembership();
+        if (!$membership->canManage()) {
+            throw $this->createAccessDeniedException('Réservé aux coachs et administrateurs du club');
+        }
+
+        return $membership;
+    }
+
     protected function requireAdmin(): ClubMember
     {
         $membership = $this->requireMembership();

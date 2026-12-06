@@ -6,7 +6,7 @@
 <a href="{{ path('app_club') }}" class="muted" style="text-decoration: none;">‹ {{ club.name }}</a>
 <div style="display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 8px 0 24px;">
     <h2 class="page-title" style="margin: 0;">Matchs</h2>
-    <a href="{{ path('app_club_match_new') }}" class="btn btn-primary">+ Nouveau match</a>
+    {% if app.user.membership.canManage %}<a href="{{ path('app_club_match_new') }}" class="btn btn-primary">+ Nouveau match</a>{% endif %}
 </div>
 
 <div class="card">

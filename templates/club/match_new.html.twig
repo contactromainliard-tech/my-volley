@@ -17,10 +17,10 @@
     .mode-switch label {
         padding: 10px; border-radius: 12px; text-align: center; cursor: pointer;
         font-size: 13px; font-weight: 700;
-        border: 1px solid rgba(255,255,255,0.1); background: rgba(255,255,255,0.04); color: #94a3b8;
+        border: 1px solid rgba(255,255,255,0.1); background: rgba(255,255,255,0.04); color: var(--text-secondary);
     }
     .mode-switch input { display: none; }
-    .mode-switch label:has(input:checked) { background: rgba(96,165,250,0.15); border-color: rgba(96,165,250,0.5); color: #93c5fd; }
+    .mode-switch label:has(input:checked) { background: var(--volt-soft); border-color: rgba(215,255,58,0.5); color: var(--volt); }
     .player-row { display: flex; gap: 8px; margin-bottom: 8px; }
     .hidden { display: none !important; }
 </style>
@@ -47,8 +47,8 @@
     <input type="hidden" name="_token" value="{{ csrf_token('club') }}">
 
     {# ── Notre équipe ── #}
-    <div class="card" style="border-color: rgba(248,113,113,0.25); background: linear-gradient(145deg, rgba(220,38,38,0.12), rgba(127,29,29,0.05));">
-        <p class="card-title" style="color: #fca5a5;">🏐 Notre équipe</p>
+    <div class="team-panel home">
+        <p class="card-title" style="color: var(--home-text);">Notre équipe</p>
         <div class="form-row">
             <label class="form-label" for="team_id">Équipe</label>
             <select id="team_id" name="team_id" class="form-input">
@@ -61,8 +61,8 @@
     </div>
 
     {# ── Adversaire ── #}
-    <div class="card" style="border-color: rgba(96,165,250,0.25); background: linear-gradient(145deg, rgba(37,99,235,0.12), rgba(29,78,216,0.05));">
-        <p class="card-title" style="color: #93c5fd;">🆚 Adversaire</p>
+    <div class="team-panel away">
+        <p class="card-title" style="color: var(--away-text);">Adversaire</p>
         <div class="mode-switch">
             <label><input type="radio" name="opponent_mode" value="external" checked> Équipe extérieure</label>
             <label><input type="radio" name="opponent_mode" value="club" {{ club.teams|length < 2 ? 'disabled' }}> Équipe du club</label>
@@ -71,7 +71,7 @@
         <div id="opponent-external">
             <div class="form-row">
                 <label class="form-label" for="opponent_name">Nom de l'équipe</label>
-                <input type="text" id="opponent_name" name="opponent_name" maxlength="255" placeholder="Ex : La Roche-sur-Yon" class="form-input">
+                <input type="text" id="opponent_name" name="opponent_name" maxlength="255" placeholder="Ex : Équipe 2" class="form-input">
             </div>
             <label class="form-label">Joueurs <span style="text-transform: none; letter-spacing: 0;">(facultatif)</span></label>
             <div id="opponent-players">

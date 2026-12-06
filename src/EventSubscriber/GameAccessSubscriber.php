@@ -46,10 +46,17 @@ final class GameAccessSubscriber implements EventSubscriberInterface
         }
 
         $user = $this->security->getUser();
-        $isMember = $user instanceof User && $user->getMemberships()->exists(fn($k, $m) => $m->getClub() === $club);
-        if (!$isMember) {
+        $membership = $user instanceof User
+            ? $user->getMemberships()->filter(fn($m) => $m->getClub() === $club)->first() ?: null
+            : null;
+        if (!$membership) {
             // Non connecté : renvoi vers la connexion ; connecté hors du club : 403
             throw new AccessDeniedException('Match réservé aux membres du club');
+        }
+
+        // Compte joueur : consultation seulement, toute saisie (POST) est refusée
+        if (!$membership->canManage() && !$event->getRequest()->isMethodSafe()) {
+            throw new AccessDeniedException('Saisie réservée aux coachs et administrateurs du club');
         }
     }
 

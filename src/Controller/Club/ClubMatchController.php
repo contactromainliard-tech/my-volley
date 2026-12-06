@@ -17,7 +17,7 @@ final class ClubMatchController extends AbstractClubController
     #[Route('/club/match/new', name: 'app_club_match_new', methods: ['GET'])]
     public function new(): Response
     {
-        $club = $this->requireMembership()->getClub();
+        $club = $this->requireCoach()->getClub();
 
         if ($club->getTeams()->isEmpty()) {
             $this->addFlash('error', 'Crée d\'abord une équipe dans ton club.');
@@ -41,7 +41,7 @@ final class ClubMatchController extends AbstractClubController
     public function create(Request $request, EntityManagerInterface $entityManager, GameFactory $gameFactory): Response
     {
         $this->requireCsrf($request);
-        $club = $this->requireMembership()->getClub();
+        $club = $this->requireCoach()->getClub();
 
         $ourTeam = $this->findTeam($entityManager, $club, $request->request->getInt('team_id'));
         $ourPlayers = $this->findPlayers($club, $request->request->all('player_ids'));

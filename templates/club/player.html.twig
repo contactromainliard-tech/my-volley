@@ -14,25 +14,25 @@
 
 {# ── Statistiques ── #}
 <div class="card">
-    <p class="card-title">📊 Statistiques</p>
+    <p class="card-title">Statistiques</p>
     {% if matches is empty %}
         <p class="muted">Pas encore de match joué avec le club.</p>
     {% else %}
         <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; text-align: center; margin-bottom: 16px;">
             {% for item in [
-                {label: 'Matchs', value: totals.played ~ ' (' ~ totals.wins ~ ' V)', color: '#e2e8f0'},
-                {label: 'Points', value: totals.points, color: '#86efac'},
-                {label: 'Fautes', value: totals.faults, color: '#fca5a5'},
-                {label: '+/-', value: (totals.points - totals.faults > 0 ? '+' : '') ~ (totals.points - totals.faults), color: '#c4b5fd'},
-                {label: 'Part des points de l\'équipe', value: totals.team_share is null ? '—' : totals.team_share ~ ' %', color: '#93c5fd',
+                {label: 'Matchs', value: totals.played ~ ' (' ~ totals.wins ~ ' V)', color: 'var(--text-primary)'},
+                {label: 'Points', value: totals.points, color: 'var(--success)'},
+                {label: 'Fautes', value: totals.faults, color: 'var(--home-text)'},
+                {label: '+/-', value: (totals.points - totals.faults > 0 ? '+' : '') ~ (totals.points - totals.faults), color: 'var(--info)'},
+                {label: 'Part des points de l\'équipe', value: totals.team_share is null ? '—' : totals.team_share ~ ' %', color: 'var(--away-text)',
                  detail: totals.points ~ ' sur ' ~ totals.team_points ~ ' pts'},
-                {label: 'Efficacité', value: totals.efficiency is null ? '—' : totals.efficiency ~ ' %', color: '#fbbf24',
+                {label: 'Efficacité', value: totals.efficiency is null ? '—' : totals.efficiency ~ ' %', color: 'var(--volt)',
                  detail: totals.points ~ ' pts / ' ~ (totals.points + totals.faults) ~ ' actions'},
             ] %}
                 <div style="padding: 12px 4px; border-radius: 14px; background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.06);">
                     <div style="font-size: 20px; font-weight: 900; color: {{ item.color }};">{{ item.value }}</div>
                     <div class="muted" style="font-size: 11px;">{{ item.label }}</div>
-                    {% if item.detail is defined %}<div class="muted" style="font-size: 10px; color: #475569;">{{ item.detail }}</div>{% endif %}
+                    {% if item.detail is defined %}<div class="muted" style="font-size: 10px; color: var(--text-muted);">{{ item.detail }}</div>{% endif %}
                 </div>
             {% endfor %}
         </div>
@@ -54,13 +54,13 @@
                     </div>
                     <div class="muted">
                         {{ m.game.createdAt|date('d/m/Y') }}
-                        {% if m.won is same as(true) %}· <span style="color: #86efac;">Victoire</span>
-                        {% elseif m.won is same as(false) %}· <span style="color: #fca5a5;">Défaite</span>
+                        {% if m.won is same as(true) %}· <span style="color: var(--success);">Victoire</span>
+                        {% elseif m.won is same as(false) %}· <span style="color: var(--home-text);">Défaite</span>
                         {% elseif m.game.status != 'finished' %}· En cours{% endif %}
                     </div>
                 </div>
                 <div style="text-align: right; flex-shrink: 0;">
-                    <span style="color: #86efac; font-weight: 800;">{{ m.points }} pts</span>
+                    <span style="color: var(--success); font-weight: 800;">{{ m.points }} pts</span>
                     <span class="muted">· {{ m.faults }} faute{{ m.faults > 1 ? 's' }}</span>
                     {% if m.team_share is not null %}
                         <div class="muted" style="font-size: 11px;">{{ m.team_share }} % des pts de l'équipe ({{ m.team_points }})</div>
@@ -71,9 +71,10 @@
     {% endif %}
 </div>
 
+{% if app.user.membership.canManage %}
 {# ── Modifier ── #}
 <form method="post" action="{{ path('app_club_player', {id: player.id}) }}" class="card">
-    <p class="card-title">✏️ Modifier</p>
+    <p class="card-title">Modifier</p>
     <div style="display: grid; grid-template-columns: 1fr 96px; gap: 12px;">
         <div class="form-row">
             <label class="form-label" for="name">Nom et prénom</label>
@@ -95,5 +96,6 @@
     </form>
 {% else %}
     <p class="muted">Ce joueur a déjà participé à des matchs : il est conservé pour garder ses statistiques.</p>
+{% endif %}
 {% endif %}
 {% endblock %}

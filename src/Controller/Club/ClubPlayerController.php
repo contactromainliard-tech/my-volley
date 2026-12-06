@@ -16,7 +16,7 @@ final class ClubPlayerController extends AbstractClubController
     public function create(Request $request, EntityManagerInterface $entityManager): Response
     {
         $this->requireCsrf($request);
-        $club = $this->requireMembership()->getClub();
+        $club = $this->requireCoach()->getClub();
 
         $name = $this->cleanName($request);
         if (!$name) {
@@ -42,6 +42,7 @@ final class ClubPlayerController extends AbstractClubController
 
         if ($request->isMethod('POST')) {
             $this->requireCsrf($request);
+            $this->requireCoach();
             $name = $this->cleanName($request);
             if (!$name) {
                 $this->addFlash('error', 'Le nom du joueur est obligatoire.');
@@ -78,6 +79,7 @@ final class ClubPlayerController extends AbstractClubController
     public function delete(int $id, Request $request, EntityManagerInterface $entityManager): Response
     {
         $this->requireCsrf($request);
+        $this->requireCoach();
         $player = $this->findPlayer($entityManager, $id);
 
         // Un joueur qui a déjà joué garde son historique : on ne le supprime pas
@@ -89,6 +91,12 @@ final class ClubPlayerController extends AbstractClubController
 
         foreach ($player->getClubTeams() as $team) {
             $team->removePlayer($player);
+        }
+        // Le compte éventuellement relié à cette fiche n'a plus de fiche
+        foreach ($player->getClub()->getMembers() as $member) {
+            if ($member->getPlayer() === $player) {
+                $member->setPlayer(null);
+            }
         }
         $entityManager->remove($player);
         $entityManager->flush();
