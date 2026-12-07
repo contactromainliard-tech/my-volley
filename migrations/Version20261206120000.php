@@ -84,20 +84,37 @@ final class Version20261206120000 extends AbstractMigration
         // Références vers des équipes supprimées : le service sera redemandé à l'ouverture du match
         $this->addSql('UPDATE game SET service_team_id = NULL WHERE service_team_id IS NOT NULL AND service_team_id NOT IN (SELECT id FROM team)');
 
+        // Une base déjà en InnoDB a pu créer certaines clés avec les migrations précédentes : on n'ajoute que les manquantes
+        $existing = $this->existingForeignKeys();
         foreach (self::FOREIGN_KEYS as $table => $keys) {
             foreach ($keys as $name => $definition) {
-                $this->addSql("ALTER TABLE $table ADD CONSTRAINT $name $definition");
+                if (!in_array($name, $existing, true)) {
+                    $this->addSql("ALTER TABLE $table ADD CONSTRAINT $name $definition");
+                }
             }
         }
+    }
+
+    /**
+     * @return list<string> noms des clés étrangères déjà présentes dans la base
+     */
+    private function existingForeignKeys(): array
+    {
+        return $this->connection->fetchFirstColumn(
+            "SELECT CONSTRAINT_NAME FROM information_schema.TABLE_CONSTRAINTS WHERE CONSTRAINT_SCHEMA = DATABASE() AND CONSTRAINT_TYPE = 'FOREIGN KEY'",
+        );
     }
 
     public function down(Schema $schema): void
     {
         $this->abortIf(!$this->connection->getDatabasePlatform() instanceof AbstractMySQLPlatform, 'Migration prévue pour MySQL / MariaDB.');
 
+        $existing = $this->existingForeignKeys();
         foreach (self::FOREIGN_KEYS as $table => $keys) {
             foreach (array_keys($keys) as $name) {
-                $this->addSql("ALTER TABLE $table DROP FOREIGN KEY $name");
+                if (in_array($name, $existing, true)) {
+                    $this->addSql("ALTER TABLE $table DROP FOREIGN KEY $name");
+                }
             }
         }
     }
