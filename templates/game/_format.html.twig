@@ -35,13 +35,13 @@
 
     <div class="format-grid">
         <div>
-            <label class="form-label" for="team1_court_size">Notre équipe</label>
+            <label class="form-label" for="team1_court_size" id="format-team1-label">{{ team1_label ?? 'Notre équipe' }}</label>
             <select id="team1_court_size" name="team1_court_size" class="form-input">
                 {% for n in 1..6 %}<option value="{{ n }}" {{ n == 6 ? 'selected' }}>{{ n }} joueur{{ n > 1 ? 's' }}</option>{% endfor %}
             </select>
         </div>
         <div>
-            <label class="form-label" for="team2_court_size">Adversaire</label>
+            <label class="form-label" for="team2_court_size" id="format-team2-label">{{ team2_label ?? 'Adversaire' }}</label>
             <select id="team2_court_size" name="team2_court_size" class="form-input">
                 {% for n in 1..6 %}<option value="{{ n }}" {{ n == 6 ? 'selected' }}>{{ n }} joueur{{ n > 1 ? 's' }}</option>{% endfor %}
             </select>

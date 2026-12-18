@@ -23,6 +23,30 @@
     .mode-switch label:has(input:checked) { background: var(--volt-soft); border-color: rgba(215,255,58,0.5); color: var(--volt); }
     .player-row { display: flex; gap: 8px; margin-bottom: 8px; }
     .hidden { display: none !important; }
+
+    /* Match interne : chaque joueur est absent, en A ou en B */
+    .side-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 8px; }
+    .side-row {
+        display: flex; align-items: center; justify-content: space-between; gap: 10px;
+        padding: 6px 6px 6px 12px; border-radius: 12px; font-size: 14px;
+        background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.06);
+    }
+    .side-row:has(input[value=a]:checked) { background: var(--home-soft); border-color: rgba(255,77,94,0.45); }
+    .side-row:has(input[value=b]:checked) { background: var(--away-soft); border-color: rgba(76,141,255,0.45); }
+    .side-row:has(input[value=""]:checked) .side-name { color: var(--text-muted); }
+    .side-pick { display: flex; gap: 4px; flex-shrink: 0; }
+    .side-pick input { position: absolute; opacity: 0; pointer-events: none; }
+    .side-pick span {
+        display: block; min-width: 38px; padding: 7px 0; border-radius: 9px; text-align: center; cursor: pointer;
+        font-size: 13px; font-weight: 700; color: var(--text-secondary);
+        border: 1px solid rgba(255,255,255,0.1); background: rgba(255,255,255,0.04);
+    }
+    .side-pick input:focus-visible + span { outline: 2px solid var(--volt); outline-offset: 2px; }
+    .side-pick input[value=""]:checked + span { background: rgba(255,255,255,0.12); color: var(--text-primary); }
+    .side-pick input[value=a]:checked + span { background: var(--home); border-color: transparent; color: #fff; }
+    .side-pick input[value=b]:checked + span { background: var(--away); border-color: transparent; color: #fff; }
+    .side-names { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 14px; }
+    .side-count { font-family: var(--font-display); font-size: 20px; font-weight: 700; }
 </style>
 
 <a href="{{ path('app_club') }}" class="muted" style="text-decoration: none;">‹ {{ club.name }}</a>
@@ -46,6 +70,40 @@
 <form method="post" action="{{ path('app_club_match_create') }}">
     <input type="hidden" name="_token" value="{{ csrf_token('club') }}">
 
+    <div class="mode-switch">
+        <label><input type="radio" name="match_mode" value="internal" {{ club.players is empty ? 'disabled' }}> Match interne</label>
+        <label><input type="radio" name="match_mode" value="versus" {{ club.teams is empty ? 'disabled' }}> Contre une équipe</label>
+    </div>
+
+    {# ── Match interne : les joueurs du club répartis en deux équipes le jour même ── #}
+    <div id="mode-internal" class="card">
+        <div class="side-names">
+            <div>
+                <label class="form-label" for="team_a_name" style="color: var(--home-text);">Équipe A · <span class="side-count" id="count-a">0</span></label>
+                <input type="text" id="team_a_name" name="team_a_name" maxlength="255" placeholder="Équipe A" class="form-input">
+            </div>
+            <div>
+                <label class="form-label" for="team_b_name" style="color: var(--away-text);">Équipe B · <span class="side-count" id="count-b">0</span></label>
+                <input type="text" id="team_b_name" name="team_b_name" maxlength="255" placeholder="Équipe B" class="form-input">
+            </div>
+        </div>
+        <label class="form-label">Répartition des joueurs</label>
+        <div class="side-list">
+            {% for player in club.players %}
+                <div class="side-row">
+                    <span class="side-name">{% if player.number is not null %}<span class="muted">#{{ player.number }}</span> {% endif %}{{ player.name }}</span>
+                    <span class="side-pick" role="radiogroup" aria-label="Équipe de {{ player.name }}">
+                        <label title="Absent"><input type="radio" name="side[{{ player.id }}]" value="" checked><span>–</span></label>
+                        <label><input type="radio" name="side[{{ player.id }}]" value="a"><span>A</span></label>
+                        <label><input type="radio" name="side[{{ player.id }}]" value="b"><span>B</span></label>
+                    </span>
+                </div>
+            {% endfor %}
+        </div>
+        <p class="muted" style="margin-top: 10px;">Les stats de chaque joueur sont conservées, quelle que soit son équipe du jour. La composition se règle au début du match.</p>
+    </div>
+
+    <div id="mode-versus">
     {# ── Notre équipe ── #}
     <div class="team-panel home">
         <p class="card-title" style="color: var(--home-text);">Notre équipe</p>
@@ -65,7 +123,7 @@
         <p class="card-title" style="color: var(--away-text);">Adversaire</p>
         <div class="mode-switch">
             <label><input type="radio" name="opponent_mode" value="external" checked> Équipe extérieure</label>
-            <label><input type="radio" name="opponent_mode" value="club" {{ club.teams|length < 2 ? 'disabled' }}> Équipe du club</label>
+            <label><input type="radio" name="opponent_mode" value="club" {{ club.teams|length < 2 ? 'disabled data-unavailable=1' }}> Équipe du club</label>
         </div>
 
         <div id="opponent-external">
@@ -90,6 +148,7 @@
             <label class="form-label">Joueurs présents</label>
             {{ _self.playerChecks(club, 'opponent_player_ids') }}
         </div>
+    </div>
     </div>
 
     {% include 'game/_format.html.twig' %}
@@ -136,10 +195,68 @@
         }
     }
 
+    // ── Choix du type de match ──
+    const MODE_KEY = 'myvolley.clubMatchMode';
+    const defaultTeamName = { a: 'Équipe A', b: 'Équipe B' };
+
+    function currentMode() {
+        return document.querySelector('input[name=match_mode]:checked').value;
+    }
+
+    // Compteurs A / B et libellés du format selon les noms saisis
+    function updateSides() {
+        if (currentMode() !== 'internal') return;
+        for (const side of ['a', 'b']) {
+            document.getElementById('count-' + side).textContent =
+                document.querySelectorAll(`.side-pick input[value="${side}"]:checked`).length;
+        }
+        document.getElementById('format-team1-label').textContent = document.getElementById('team_a_name').value.trim() || defaultTeamName.a;
+        document.getElementById('format-team2-label').textContent = document.getElementById('team_b_name').value.trim() || defaultTeamName.b;
+    }
+
+    function updateMatchMode() {
+        const internal = currentMode() === 'internal';
+        document.getElementById('mode-internal').classList.toggle('hidden', !internal);
+        document.getElementById('mode-versus').classList.toggle('hidden', internal);
+        // Les champs du mode masqué ne doivent ni être envoyés ni bloquer l'envoi
+        document.querySelectorAll('#mode-internal input').forEach(el => el.disabled = !internal);
+        document.querySelectorAll('#mode-versus input, #mode-versus select').forEach(el => el.disabled = internal);
+        if (internal) {
+            updateSides();
+        } else {
+            document.querySelectorAll('input[name=opponent_mode]').forEach(r => r.disabled = r.dataset.unavailable === '1');
+            document.getElementById('format-team1-label').textContent = 'Notre équipe';
+            document.getElementById('format-team2-label').textContent = 'Adversaire';
+            updateOpponentMode();
+        }
+        localStorage.setItem(MODE_KEY, currentMode());
+    }
+
+    // Mode du dernier match créé, sinon match interne s'il n'y a pas d'équipe
+    {
+        const radios = [...document.querySelectorAll('input[name=match_mode]')].filter(r => !r.disabled);
+        const saved = radios.find(r => r.value === localStorage.getItem(MODE_KEY));
+        (saved ?? radios.find(r => r.value === 'versus') ?? radios[0]).checked = true;
+    }
+
+    document.querySelectorAll('input[name=match_mode]').forEach(r => r.addEventListener('change', updateMatchMode));
+    document.querySelectorAll('.side-pick input').forEach(r => r.addEventListener('change', updateSides));
+    ['team_a_name', 'team_b_name'].forEach(id => document.getElementById(id).addEventListener('input', updateSides));
+
+    document.querySelector('form').addEventListener('submit', e => {
+        if (currentMode() !== 'internal') return;
+        const a = document.querySelectorAll('.side-pick input[value="a"]:checked').length;
+        const b = document.querySelectorAll('.side-pick input[value="b"]:checked').length;
+        if (!a || !b) {
+            e.preventDefault();
+            alert('Place au moins un joueur dans chaque équipe.');
+        }
+    });
+
     document.getElementById('team_id').addEventListener('change', () => checkRoster('team_id', 'player_ids'));
     document.getElementById('opponent_team_id').addEventListener('change', () => checkRoster('opponent_team_id', 'opponent_player_ids'));
     document.querySelectorAll('input[name=opponent_mode]').forEach(r => r.addEventListener('change', updateOpponentMode));
     checkRoster('team_id', 'player_ids');
-    updateOpponentMode();
+    updateMatchMode();
 </script>
 {% endblock %}

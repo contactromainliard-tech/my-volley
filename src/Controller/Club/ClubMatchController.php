@@ -19,8 +19,9 @@ final class ClubMatchController extends AbstractClubController
     {
         $club = $this->requireCoach()->getClub();
 
-        if ($club->getTeams()->isEmpty()) {
-            $this->addFlash('error', 'Crée d\'abord une équipe dans ton club.');
+        // Le match interne n'a besoin que de joueurs ; le match contre une équipe, d'une équipe du club
+        if ($club->getPlayers()->isEmpty() && $club->getTeams()->isEmpty()) {
+            $this->addFlash('error', 'Ajoute d\'abord des joueurs ou une équipe dans ton club.');
 
             return $this->redirectToRoute('app_club');
         }
@@ -42,6 +43,10 @@ final class ClubMatchController extends AbstractClubController
     {
         $this->requireCsrf($request);
         $club = $this->requireCoach()->getClub();
+
+        if ($request->request->get('match_mode') === 'internal') {
+            return $this->createInternal($request, $club, $gameFactory);
+        }
 
         $ourTeam = $this->findTeam($entityManager, $club, $request->request->getInt('team_id'));
         $ourPlayers = $this->findPlayers($club, $request->request->all('player_ids'));
@@ -76,6 +81,35 @@ final class ClubMatchController extends AbstractClubController
         $team2 = $gameFactory->addTeam($game, $opponentName, $request->request->getInt('team2_court_size', 6), $opponentTeam);
         $gameFactory->addPlayers($game, $team1, $ourPlayers);
         $gameFactory->addPlayers($game, $team2, $opponentPlayers);
+        $gameFactory->start($game);
+
+        return $this->redirectToRoute('app_game_view', ['publicId' => $game->getPublicId()]);
+    }
+
+    // Match interne : les joueurs présents du club sont répartis en deux équipes le jour même
+    private function createInternal(Request $request, Club $club, GameFactory $gameFactory): Response
+    {
+        // side[id joueur] = 'a' | 'b' | '' (absent)
+        $sides = $request->request->all('side');
+        $idsBySide = ['a' => [], 'b' => []];
+        foreach ($sides as $playerId => $side) {
+            if (isset($idsBySide[$side])) {
+                $idsBySide[$side][] = $playerId;
+            }
+        }
+        $playersA = $this->findPlayers($club, $idsBySide['a']);
+        $playersB = $this->findPlayers($club, $idsBySide['b']);
+        if (!$playersA || !$playersB) {
+            $this->addFlash('error', 'Place au moins un joueur dans chaque équipe.');
+
+            return $this->redirectToRoute('app_club_match_new');
+        }
+
+        $game = $gameFactory->createGame($request, $club);
+        $teamA = $gameFactory->addTeam($game, $this->cleanName($request, 'team_a_name') ?? 'Équipe A', $request->request->getInt('team1_court_size', 6));
+        $teamB = $gameFactory->addTeam($game, $this->cleanName($request, 'team_b_name') ?? 'Équipe B', $request->request->getInt('team2_court_size', 6));
+        $gameFactory->addPlayers($game, $teamA, $playersA);
+        $gameFactory->addPlayers($game, $teamB, $playersB);
         $gameFactory->start($game);
 
         return $this->redirectToRoute('app_game_view', ['publicId' => $game->getPublicId()]);
