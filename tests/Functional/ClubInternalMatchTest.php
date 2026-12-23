@@ -88,6 +88,43 @@ final class ClubInternalMatchTest extends FunctionalTestCase
         self::assertCount(0, $this->em->getRepository(Game::class)->findAll());
     }
 
+    public function testGuestsJoinTheirTeamWithoutBecomingClubPlayers(): void
+    {
+        $this->postInternal([
+            'side'   => [$this->players['Ana']->getId() => 'a', $this->players['Ben']->getId() => 'b'],
+            'guests' => [
+                ['name' => '  Zoé  ', 'side' => 'b'],
+                ['name' => '', 'side' => 'a'],         // ligne laissée vide : ignorée
+                ['name' => 'Yann', 'side' => 'x'],     // équipe invalide : ignoré
+            ],
+        ]);
+
+        $this->assertStatus(302);
+        $game = $this->em->getRepository(Game::class)->findOneBy([]);
+        $byTeam = [];
+        foreach ($game->getGamePlayers() as $gamePlayer) {
+            $byTeam[$gamePlayer->getTeam()->getName()][] = $gamePlayer->getPlayer();
+        }
+        self::assertSame(['Ana'], array_map(fn(Player $p) => $p->getName(), $byTeam['Équipe A']));
+        self::assertEqualsCanonicalizing(['Ben', 'Zoé'], array_map(fn(Player $p) => $p->getName(), $byTeam['Équipe B']));
+
+        $zoe = $this->em->getRepository(Player::class)->findOneBy(['name' => 'Zoé']);
+        self::assertNull($zoe->getClub(), "un extérieur n'entre pas dans l'effectif du club");
+        $this->em->clear();
+        self::assertCount(5, $this->em->find(Club::class, $this->club->getId())->getPlayers());
+    }
+
+    public function testAGuestAloneCanFillATeam(): void
+    {
+        $this->postInternal([
+            'side'   => [$this->players['Ana']->getId() => 'a'],
+            'guests' => [['name' => 'Zoé', 'side' => 'b']],
+        ]);
+
+        $this->assertStatus(302);
+        self::assertCount(1, $this->em->getRepository(Game::class)->findAll());
+    }
+
     private function postInternal(array $data): void
     {
         $this->client->request('POST', '/club/match/new', $data + [

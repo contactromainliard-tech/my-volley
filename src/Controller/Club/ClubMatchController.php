@@ -97,8 +97,24 @@ final class ClubMatchController extends AbstractClubController
                 $idsBySide[$side][] = $playerId;
             }
         }
-        $playersA = $this->findPlayers($club, $idsBySide['a']);
-        $playersB = $this->findPlayers($club, $idsBySide['b']);
+        $playersA = array_values($this->findPlayers($club, $idsBySide['a']));
+        $playersB = array_values($this->findPlayers($club, $idsBySide['b']));
+
+        // Extérieurs : guests[i] = {name, side}, joueurs saisis à la main et non rattachés au club
+        foreach ($request->request->all('guests') as $guest) {
+            $name = is_array($guest) ? trim((string) ($guest['name'] ?? '')) : '';
+            $side = is_array($guest) ? ($guest['side'] ?? '') : '';
+            if ($name === '' || mb_strlen($name) > 255 || !in_array($side, ['a', 'b'], true)) {
+                continue;
+            }
+            $player = (new Player())->setName($name);
+            if ($side === 'a') {
+                $playersA[] = $player;
+            } else {
+                $playersB[] = $player;
+            }
+        }
+
         if (!$playersA || !$playersB) {
             $this->addFlash('error', 'Place au moins un joueur dans chaque équipe.');
 

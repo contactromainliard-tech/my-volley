@@ -46,6 +46,8 @@
     .side-pick input[value=a]:checked + span { background: var(--home); border-color: transparent; color: #fff; }
     .side-pick input[value=b]:checked + span { background: var(--away); border-color: transparent; color: #fff; }
     .side-names { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 14px; }
+    .guest-row .form-input { flex: 1; min-width: 0; padding: 8px 10px; }
+    .guest-remove { flex-shrink: 0; }
     .side-count { font-family: var(--font-display); font-size: 20px; font-weight: 700; }
 </style>
 
@@ -100,7 +102,12 @@
                 </div>
             {% endfor %}
         </div>
-        <p class="muted" style="margin-top: 10px;">Les stats de chaque joueur sont conservées, quelle que soit son équipe du jour. La composition se règle au début du match.</p>
+
+        <label class="form-label" style="margin-top: 16px;">Extérieurs <span style="text-transform: none; letter-spacing: 0;">(non membres du club)</span></label>
+        <div class="side-list" id="guest-list"></div>
+        <button type="button" class="btn btn-small" id="add-guest" style="margin-top: 8px;">+ Ajouter un extérieur</button>
+
+        <p class="muted" style="margin-top: 10px;">Les stats de chaque joueur du club sont conservées, quelle que soit son équipe du jour. Celles des extérieurs ne restent que dans la feuille du match. La composition se règle au début du match.</p>
     </div>
 
     <div id="mode-versus">
@@ -204,11 +211,21 @@
     }
 
     // Compteurs A / B et libellés du format selon les noms saisis
+    // Joueurs du club placés dans l'équipe + extérieurs nommés
+    // (includeUnnamed : compte aussi les lignes d'extérieurs pas encore remplies)
+    function countSide(side, includeUnnamed = false) {
+        let count = 0;
+        document.querySelectorAll(`.side-pick input[value="${side}"]:checked`).forEach(input => {
+            const guestName = input.closest('.guest-row')?.querySelector('.guest-name');
+            if (includeUnnamed || !guestName || guestName.value.trim() !== '') count++;
+        });
+        return count;
+    }
+
     function updateSides() {
         if (currentMode() !== 'internal') return;
         for (const side of ['a', 'b']) {
-            document.getElementById('count-' + side).textContent =
-                document.querySelectorAll(`.side-pick input[value="${side}"]:checked`).length;
+            document.getElementById('count-' + side).textContent = countSide(side);
         }
         document.getElementById('format-team1-label').textContent = document.getElementById('team_a_name').value.trim() || defaultTeamName.a;
         document.getElementById('format-team2-label').textContent = document.getElementById('team_b_name').value.trim() || defaultTeamName.b;
@@ -240,13 +257,36 @@
     }
 
     document.querySelectorAll('input[name=match_mode]').forEach(r => r.addEventListener('change', updateMatchMode));
-    document.querySelectorAll('.side-pick input').forEach(r => r.addEventListener('change', updateSides));
+    // Mises à jour déléguées : les lignes d'extérieurs sont ajoutées après le chargement
+    document.getElementById('mode-internal').addEventListener('change', updateSides);
+    document.getElementById('mode-internal').addEventListener('input', updateSides);
+
+    // Un extérieur rejoint par défaut l'équipe la moins nombreuse
+    let guestIndex = 0;
+    document.getElementById('add-guest').addEventListener('click', () => {
+        const i = guestIndex++;
+        const side = countSide('a', true) <= countSide('b', true) ? 'a' : 'b';
+        const row = document.createElement('div');
+        row.className = 'side-row guest-row';
+        row.innerHTML = `
+            <input type="text" name="guests[${i}][name]" maxlength="255" placeholder="Nom de l'extérieur" class="form-input guest-name">
+            <span class="side-pick" role="radiogroup" aria-label="Équipe de l'extérieur">
+                <label><input type="radio" name="guests[${i}][side]" value="a"><span>A</span></label>
+                <label><input type="radio" name="guests[${i}][side]" value="b"><span>B</span></label>
+            </span>
+            <button type="button" class="btn btn-small btn-danger guest-remove" aria-label="Retirer">×</button>`;
+        row.querySelector(`input[value="${side}"]`).checked = true;
+        row.querySelector('.guest-remove').addEventListener('click', () => { row.remove(); updateSides(); });
+        document.getElementById('guest-list').appendChild(row);
+        row.querySelector('.guest-name').focus();
+        updateSides();
+    });
     ['team_a_name', 'team_b_name'].forEach(id => document.getElementById(id).addEventListener('input', updateSides));
 
     document.querySelector('form').addEventListener('submit', e => {
         if (currentMode() !== 'internal') return;
-        const a = document.querySelectorAll('.side-pick input[value="a"]:checked').length;
-        const b = document.querySelectorAll('.side-pick input[value="b"]:checked').length;
+        const a = countSide('a');
+        const b = countSide('b');
         if (!a || !b) {
             e.preventDefault();
             alert('Place au moins un joueur dans chaque équipe.');
